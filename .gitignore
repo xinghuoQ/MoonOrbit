@@ -3,3 +3,7 @@ target/
 .mooncakes/
 .moonagent/
 .DS_Store
+
+# Generated MoonBit JS bundle (inlines MoonBit standard library code).
+# Build it locally with scripts/build-web.sh or scripts/build-web.ps1.
+web/bridge.js

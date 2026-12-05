@@ -229,6 +229,234 @@ test "fenced code block keeps internal newlines" {
 }
 
 // ---------------------------------------------------------------------------
+// CommonMark 0.31.2 code isolation
+// ---------------------------------------------------------------------------
+
+///|
+test "tilde fenced code blocks isolate wikilinks and tags" {
+  let result = parse_markdown("~~~md\n[[Nope]] #nope\n~~~\n\n[[Real]] #real")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Real")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "real")
+  assert_true(result.html.contains("<pre><code>[[Nope]] #nope</code></pre>"))
+  assert_false(result.html.contains("data-target=\"Nope\""))
+}
+
+///|
+test "longer backtick fence is not closed by a shorter inner fence" {
+  let markdown =
+    "````\n" +
+    "```\n" +
+    "[[示例笔记]] #标签\n" +
+    "```\n" +
+    "````\n" +
+    "[[真实笔记]] #真实标签"
+  let result = parse_markdown(markdown)
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "真实笔记")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "真实标签")
+  assert_eq(
+    result.html,
+    "<pre><code>```\n[[示例笔记]] #标签\n```</code></pre>\n<p><a class=\"wiki-link\" data-target=\"真实笔记\" href=\"#note/真实笔记\">真实笔记</a> #真实标签</p>",
+  )
+}
+
+///|
+test "longer tilde fence is not closed by a shorter inner fence" {
+  let markdown =
+    "~~~~\n" + "~~~\n" + "[[TildeNope]] #tn\n" + "~~~\n" + "~~~~\n" +
+    "[[TildeReal]] #tr"
+  let result = parse_markdown(markdown)
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "TildeReal")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "tr")
+  assert_true(
+    result.html.contains("<pre><code>~~~\n[[TildeNope]] #tn\n~~~</code></pre>"),
+  )
+}
+
+///|
+test "backtick fence info string containing a backtick is not a fence" {
+  let result = parse_markdown("``` `lang`\n[[Visible]] #visible")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Visible")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "visible")
+}
+
+///|
+test "closing fence must not carry trailing content" {
+  let result = parse_markdown("```\n[[Nope]]\n``` extra\n[[After]] #after")
+  assert_eq(result.links.length(), 0)
+  assert_eq(result.tags.length(), 0)
+  assert_true(result.html.contains("``` extra"))
+}
+
+///|
+test "closing fence may be followed by trailing spaces" {
+  let result = parse_markdown("```\n[[Nope]]\n```   \n[[After]] #after")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "After")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "after")
+}
+
+///|
+test "four-space indented code at document start is isolated" {
+  let result = parse_markdown("    [[配置项]] #标签\n\n[[真实]] #真实")
+  assert_eq(
+    result.html,
+    "<pre><code>[[配置项]] #标签</code></pre>\n<p><a class=\"wiki-link\" data-target=\"真实\" href=\"#note/真实\">真实</a> #真实</p>",
+  )
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "真实")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "真实")
+}
+
+///|
+test "tab-indented code at document start is isolated" {
+  let result = parse_markdown("\t[[Tabbed]] #tabbed\n\n[[Real]] #real")
+  assert_true(result.html.contains("<pre><code>[[Tabbed]] #tabbed</code></pre>"))
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Real")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "real")
+}
+
+///|
+test "indented code does not interrupt an ongoing paragraph" {
+  let result = parse_markdown("paragraph\n    [[Inline]] #inline")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Inline")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "inline")
+  assert_true(result.html.contains("<p>paragraph <a class=\"wiki-link\""))
+}
+
+///|
+test "multi-backtick inline code uses run-length pairing" {
+  let result = parse_markdown("``[[节点C]] #标签C`` and [[节点D]] #标签D")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "节点D")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "标签D")
+  assert_true(result.html.contains("<code>[[节点C]] #标签C</code>"))
+  assert_false(result.html.contains("data-target=\"节点C\""))
+}
+
+///|
+test "double-backtick span may contain a single backtick" {
+  let result = parse_markdown("``a ` [[Nope]] #nope`` [[Real]] #real")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Real")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "real")
+  assert_true(result.html.contains("<code>a ` [[Nope]] #nope</code>"))
+}
+
+///|
+test "single backtick is not closed by a longer run" {
+  let result = parse_markdown("`a``b` [[Real]]")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Real")
+  assert_true(result.html.contains("<code>a``b</code>"))
+}
+
+///|
+test "unclosed backtick falls back to literal and links still extract" {
+  let result = parse_markdown("`unclosed [[有效链接]] #有效标签")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "有效链接")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "有效标签")
+  assert_true(result.html.contains("`unclosed"))
+  assert_true(result.html.contains("data-target=\"有效链接\""))
+}
+
+///|
+test "blockquote fence isolates links and extraction resumes after the fence" {
+  let markdown =
+    "> ```\n" +
+    "> [[引用假节点]] #假标签\n" +
+    "> ```\n" +
+    "> [[真实节点]] #真实标签"
+  let result = parse_markdown(markdown)
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "真实节点")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "真实标签")
+  assert_true(
+    result.html.contains("<pre><code>[[引用假节点]] #假标签</code></pre>"),
+  )
+  assert_false(result.html.contains("data-target=\"引用假节点\""))
+}
+
+///|
+test "blockquote indented code isolates links" {
+  let result = parse_markdown(">     [[引用缩进假]] #假\n> [[引用真实]] #真")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "引用真实")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "真")
+  assert_false(result.html.contains("data-target=\"引用缩进假\""))
+}
+
+///|
+test "list item fence isolates links and sibling extraction resumes" {
+  let markdown =
+    "- ```\n" +
+    "  [[列表假节点]] #假标签\n" +
+    "  ```\n" +
+    "- [[列表真节点]] #真标签"
+  let result = parse_markdown(markdown)
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "列表真节点")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "真标签")
+  assert_true(
+    result.html.contains("<pre><code>[[列表假节点]] #假标签</code></pre>"),
+  )
+  assert_false(result.html.contains("data-target=\"列表假节点\""))
+}
+
+///|
+test "list fence content that looks like a list marker stays in the code block" {
+  let markdown =
+    "- ```\n" +
+    "  - [[FakeItem]] #fake\n" +
+    "  ```\n" +
+    "- [[RealItem]] #real"
+  let result = parse_markdown(markdown)
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "RealItem")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "real")
+  assert_true(
+    result.html.contains("<pre><code>- [[FakeItem]] #fake</code></pre>"),
+  )
+  assert_false(result.html.contains("data-target=\"FakeItem\""))
+}
+
+///|
+test "list item indented code isolates links" {
+  let markdown =
+    "- item\n" + "\n" + "      [[列表缩进假]] #假\n" + "- [[列表真实]] #真"
+  let result = parse_markdown(markdown)
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "列表真实")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "真")
+  assert_true(
+    result.html.contains("<pre><code>[[列表缩进假]] #假</code></pre>"),
+  )
+  assert_false(result.html.contains("data-target=\"列表缩进假\""))
+}
+
+// ---------------------------------------------------------------------------
 // Obsidian wikilinks
 // ---------------------------------------------------------------------------
 

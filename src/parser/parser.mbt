@@ -183,6 +183,68 @@ fn find_wiki_close(s : String, from : Int32) -> Int32? {
 }
 
 ///|
+/// Length of the run of backticks starting at `start`.
+fn backtick_run_len(s : String, start : Int32) -> Int32 {
+  let n = s.length()
+  let mut count = 0
+  let mut i = start
+  while i < n && char_at(s, i) == '`' {
+    count += 1
+    i += 1
+  }
+  count
+}
+
+///|
+/// Find the next backtick run whose length is exactly `run_len`.
+///
+/// Longer and shorter runs are skipped, which is how CommonMark 0.31.2 pairs
+/// inline code delimiters: a run of N backticks is only closed by another run
+/// of exactly N backticks.
+fn find_code_span_close(s : String, from : Int32, run_len : Int32) -> Int32? {
+  let n = s.length()
+  let mut i = from
+  while i < n {
+    if char_at(s, i) == '`' {
+      let run = backtick_run_len(s, i)
+      if run == run_len {
+        return Some(i)
+      }
+      i += run
+    } else {
+      i += 1
+    }
+  }
+  None
+}
+
+///|
+/// Normalize the content of an inline code span per CommonMark 0.31.2:
+/// when the content both begins and ends with a space and is not entirely
+/// spaces, remove one space from each end.
+fn normalize_code_span(raw : String) -> String {
+  let n = raw.length()
+  if n >= 2 && char_at(raw, 0) == ' ' && char_at(raw, n - 1) == ' ' {
+    let mut all_spaces = true
+    let mut i = 0
+    while i < n {
+      if char_at(raw, i) != ' ' {
+        all_spaces = false
+        break
+      }
+      i += 1
+    }
+    if all_spaces {
+      raw
+    } else {
+      raw[1:n - 1].to_owned()
+    }
+  } else {
+    raw
+  }
+}
+
+///|
 /// Find the closing `**` of a bold span, skipping inline code and wikilinks so
 /// markers inside them cannot close the span.
 fn find_bold_close(s : String, from : Int32) -> Int32? {
@@ -191,9 +253,10 @@ fn find_bold_close(s : String, from : Int32) -> Int32? {
   while i + 1 < n {
     let c = char_at(s, i)
     if c == '`' {
-      match find_char_from(s, i + 1, '`') {
-        Some(close) => i = close + 1
-        None => return None
+      let run = backtick_run_len(s, i)
+      match find_code_span_close(s, i + run, run) {
+        Some(close) => i = close + run
+        None => i += run
       }
     } else if c == '[' && char_at(s, i + 1) == '[' {
       match find_wiki_close(s, i + 2) {
@@ -218,9 +281,10 @@ fn find_italic_close(s : String, from : Int32) -> Int32? {
   while i < n {
     let c = char_at(s, i)
     if c == '`' {
-      match find_char_from(s, i + 1, '`') {
-        Some(close) => i = close + 1
-        None => return None
+      let run = backtick_run_len(s, i)
+      match find_code_span_close(s, i + run, run) {
+        Some(close) => i = close + run
+        None => i += run
       }
     } else if c == '[' && char_at(s, i + 1) == '[' {
       match find_wiki_close(s, i + 2) {
@@ -419,16 +483,23 @@ fn render_inline(
   while i < n {
     let c = char_at(text, i)
     if c == '`' {
-      match find_char_from(text, i + 1, '`') {
+      let run = backtick_run_len(text, i)
+      match find_code_span_close(text, i + run, run) {
         Some(close) => {
           sb.write_string("<code>")
-          sb.write_string(escape_html(text[i + 1:close].to_owned()))
+          sb.write_string(
+            escape_html(normalize_code_span(text[i + run:close].to_owned())),
+          )
           sb.write_string("</code>")
-          i = close + 1
+          i = close + run
         }
         None => {
-          write_escaped(sb, c)
-          i += 1
+          let mut k = 0
+          while k < run {
+            write_escaped(sb, '`')
+            k += 1
+          }
+          i += run
         }
       }
     } else if c == '[' && char_at(text, i + 1) == '[' {
@@ -565,31 +636,137 @@ fn join_parts(parts : Array[String], sep : String) -> String {
 }
 
 ///|
-fn fence_marker_len(s : String) -> Int32 {
-  let mut count = 0
-  while count < s.length() && count < 3 && char_at(s, count) == '`' {
-    count += 1
+/// Columns of leading whitespace (a tab advances to the next multiple of
+/// four) and the index of the first non-whitespace character.
+fn leading_whitespace(s : String) -> (Int32, Int32) {
+  let n = s.length()
+  let mut col = 0
+  let mut i = 0
+  while i < n {
+    let c = char_at(s, i)
+    if c == ' ' {
+      col += 1
+      i += 1
+    } else if c == '\t' {
+      col += 4 - col % 4
+      i += 1
+    } else {
+      break
+    }
   }
-  if count == 3 {
-    3
-  } else {
-    0
+  (col, i)
+}
+
+///|
+fn is_blank_line(s : String) -> Bool {
+  trim_space(s).length() == 0
+}
+
+///|
+/// Remove up to `count` columns of leading whitespace. A tab advances the
+/// consumed column count to the next multiple of four.
+fn strip_columns(s : String, count : Int32) -> String {
+  let n = s.length()
+  let mut removed = 0
+  let mut i = 0
+  while i < n && removed < count {
+    let c = char_at(s, i)
+    if c == ' ' {
+      removed += 1
+      i += 1
+    } else if c == '\t' {
+      removed += 4 - removed % 4
+      i += 1
+    } else {
+      break
+    }
+  }
+  s[i:n].to_owned()
+}
+
+///|
+/// Parse an opening fenced-code marker.
+///
+/// Returns `(marker, run_length, indent)` when the line starts a fence:
+/// 0–3 columns of indentation, then at least three backticks or tildes.
+/// A backtick fence's info string may not contain a backtick
+/// (CommonMark 0.31.2).
+fn parse_fence_open(s : String) -> (Char, Int32, Int32)? {
+  let info = leading_whitespace(s)
+  let indent = info.0
+  let start = info.1
+  if indent > 3 || start >= s.length() {
+    return None
+  }
+  let marker = char_at(s, start)
+  if marker != '`' && marker != '~' {
+    return None
+  }
+  let mut run = 0
+  let mut i = start
+  while i < s.length() && char_at(s, i) == marker {
+    run += 1
+    i += 1
+  }
+  if run < 3 {
+    return None
+  }
+  if marker == '`' {
+    let mut j = i
+    while j < s.length() {
+      if char_at(s, j) == '`' {
+        return None
+      }
+      j += 1
+    }
+  }
+  Some((marker, run, indent))
+}
+
+///|
+fn is_fence_open_line(s : String) -> Bool {
+  match parse_fence_open(s) {
+    Some(_) => true
+    None => false
   }
 }
 
 ///|
-fn is_closing_fence(s : String) -> Bool {
-  if fence_marker_len(s) < 3 {
+/// A closing fence uses the same marker, is at least as long as the opening
+/// fence, and contains nothing except trailing whitespace.
+fn is_fence_close(s : String, marker : Char, min_len : Int32) -> Bool {
+  let info = leading_whitespace(s)
+  let indent = info.0
+  let start = info.1
+  if indent > 3 || start >= s.length() {
     return false
   }
-  let mut i = 3
+  if char_at(s, start) != marker {
+    return false
+  }
+  let mut i = start
+  let mut run = 0
+  while i < s.length() && char_at(s, i) == marker {
+    run += 1
+    i += 1
+  }
+  if run < min_len {
+    return false
+  }
   while i < s.length() {
-    if char_at(s, i) != '`' {
+    let c = char_at(s, i)
+    if c != ' ' && c != '\t' && c != '\r' {
       return false
     }
     i += 1
   }
   true
+}
+
+///|
+fn is_indented_code_start(s : String) -> Bool {
+  let info = leading_whitespace(s)
+  info.0 >= 4
 }
 
 ///|
@@ -618,68 +795,338 @@ fn heading_prefix_len(s : String) -> Int32 {
 }
 
 ///|
-fn unordered_marker_len(s : String) -> Int32 {
-  if s.length() >= 2 &&
-    (char_at(s, 0) == '-' || char_at(s, 0) == '*') &&
-    char_at(s, 1) == ' ' {
-    2
+/// Parse a list marker at the start of `s`.
+///
+/// Returns `(kind, marker_width, content_start)` where `kind` is `1` for
+/// unordered lists and `2` for ordered lists. Up to three columns of leading
+/// indentation are allowed. Additional spaces after the marker are preserved
+/// as content indentation, so `-     code` still opens an indented code block.
+fn parse_list_marker(s : String) -> (Int, Int32, Int32)? {
+  let info = leading_whitespace(s)
+  let indent = info.0
+  let start = info.1
+  if indent > 3 || start >= s.length() {
+    return None
+  }
+  let first = char_at(s, start)
+  if first == '-' || first == '*' || first == '+' {
+    if start + 1 >= s.length() {
+      return None
+    }
+    let next = char_at(s, start + 1)
+    if next != ' ' && next != '\t' {
+      return None
+    }
+    let width = start + 2
+    Some((1, width, width))
   } else {
-    0
+    let mut i = start
+    while i < s.length() &&
+      char_at(s, i).is_ascii_digit() &&
+      i - start < 9 {
+      i += 1
+    }
+    if i == start || i + 1 >= s.length() {
+      return None
+    }
+    let delimiter = char_at(s, i)
+    if delimiter != '.' && delimiter != ')' {
+      return None
+    }
+    let next = char_at(s, i + 1)
+    if next != ' ' && next != '\t' {
+      return None
+    }
+    let width = i + 2
+    Some((2, width, width))
   }
 }
 
 ///|
-fn ordered_marker_len(s : String) -> Int32 {
-  let mut i = 0
-  while i < s.length() && char_at(s, i).is_ascii_digit() {
+fn is_list_line(s : String) -> Bool {
+  match parse_list_marker(s) {
+    Some(_) => true
+    None => false
+  }
+}
+
+///|
+/// Index just after a blockquote marker (`>` plus one optional space), or
+/// `None` when the line is not a quote line. Up to three columns of leading
+/// indentation are allowed.
+fn quote_prefix_end(s : String) -> Int32? {
+  let info = leading_whitespace(s)
+  let indent = info.0
+  let start = info.1
+  if indent > 3 || start >= s.length() || char_at(s, start) != '>' {
+    return None
+  }
+  let mut i = start + 1
+  if i < s.length() && (char_at(s, i) == ' ' || char_at(s, i) == '\t') {
     i += 1
   }
-  if i > 0 &&
-    i + 1 < s.length() &&
-    char_at(s, i) == '.' &&
-    char_at(s, i + 1) == ' ' {
-    i + 2
-  } else {
-    0
-  }
+  Some(i)
 }
 
 ///|
-fn is_block_start(s : String) -> Bool {
-  if s.length() == 0 {
+/// A line that interrupts a paragraph. Indented code deliberately does not
+/// interrupt a paragraph (CommonMark 0.31.2), so it is absent here.
+fn is_paragraph_interrupt(s : String) -> Bool {
+  if is_blank_line(s) {
     return true
   }
-  if fence_marker_len(s) >= 3 {
+  let info = leading_whitespace(s)
+  if info.0 >= 4 {
+    return false
+  }
+  if is_fence_open_line(s) {
     return true
   }
-  if heading_prefix_len(s) > 0 {
+  let trimmed = trim_space(s)
+  if heading_prefix_len(trimmed) > 0 {
     return true
   }
-  if s.has_prefix(">") {
-    return true
-  }
-  if unordered_marker_len(s) > 0 {
-    return true
-  }
-  if ordered_marker_len(s) > 0 {
-    return true
-  }
-  false
-}
-
-///|
-fn strip_quote_prefix(s : String) -> String {
-  let rest = s[1:s.length()].to_owned()
-  if rest.length() > 0 && char_at(rest, 0) == ' ' {
-    trim_space(rest[1:rest.length()].to_owned())
-  } else {
-    trim_space(rest)
+  match quote_prefix_end(s) {
+    Some(_) => true
+    None => is_list_line(s)
   }
 }
 
 // ---------------------------------------------------------------------------
 // Block rendering
 // ---------------------------------------------------------------------------
+
+///|
+fn render_fence_block(
+  lines : Array[String],
+  start : Int32,
+  marker : Char,
+  opening_len : Int32,
+  indent : Int32,
+  blocks : Array[String],
+) -> Int32 {
+  let n = lines.length()
+  let content : Array[String] = []
+  let mut j = start + 1
+  while j < n {
+    if is_fence_close(lines[j], marker, opening_len) {
+      j += 1
+      break
+    }
+    content.push(strip_columns(lines[j], indent))
+    j += 1
+  }
+  blocks.push(
+    "<pre><code>" + escape_html(join_parts(content, "\n")) + "</code></pre>",
+  )
+  j
+}
+
+///|
+fn render_indented_code_block(
+  lines : Array[String],
+  start : Int32,
+  blocks : Array[String],
+) -> Int32 {
+  let n = lines.length()
+  let content : Array[String] = []
+  let mut pending_blank = false
+  let mut j = start
+  while j < n {
+    let raw = lines[j]
+    if is_blank_line(raw) {
+      pending_blank = true
+      j += 1
+    } else if is_indented_code_start(raw) {
+      if pending_blank && content.length() > 0 {
+        content.push("")
+      }
+      pending_blank = false
+      content.push(strip_columns(raw, 4))
+      j += 1
+    } else {
+      break
+    }
+  }
+  blocks.push(
+    "<pre><code>" + escape_html(join_parts(content, "\n")) + "</code></pre>",
+  )
+  j
+}
+
+///|
+fn render_blockquote_block(
+  lines : Array[String],
+  start : Int32,
+  links : Array[WikiLink],
+  tags : Array[String],
+  blocks : Array[String],
+) -> Int32 {
+  let n = lines.length()
+  let inner : Array[String] = []
+  let mut has_code = false
+  let mut has_blank = false
+  let mut j = start
+  while j < n {
+    match quote_prefix_end(lines[j]) {
+      Some(end) => {
+        let stripped = lines[j][end:lines[j].length()].to_owned()
+        if is_blank_line(stripped) {
+          has_blank = true
+        } else if is_fence_open_line(stripped) ||
+          is_indented_code_start(stripped) {
+          has_code = true
+        }
+        inner.push(stripped)
+        j += 1
+      }
+      None => break
+    }
+  }
+  if has_code || has_blank {
+    let rendered = render_blocks(inner, links, tags)
+    blocks.push("<blockquote>" + join_parts(rendered, "\n") + "</blockquote>")
+  } else {
+    blocks.push(
+      "<blockquote>" +
+      render_inline(join_parts(inner, " "), links, tags) +
+      "</blockquote>",
+    )
+  }
+  j
+}
+
+///|
+fn render_list_item(
+  item_lines : Array[String],
+  links : Array[WikiLink],
+  tags : Array[String],
+) -> String {
+  let mut has_block_code = false
+  let mut has_blank = false
+  let mut i = 0
+  while i < item_lines.length() {
+    let line = item_lines[i]
+    if is_blank_line(line) {
+      has_blank = true
+    } else if is_fence_open_line(line) || is_indented_code_start(line) {
+      has_block_code = true
+    }
+    i += 1
+  }
+  if has_block_code || has_blank {
+    "<li>" +
+    join_parts(render_blocks(item_lines, links, tags), "\n") +
+    "</li>"
+  } else {
+    "<li>" + render_inline(join_parts(item_lines, " "), links, tags) + "</li>"
+  }
+}
+
+///|
+fn render_list_block(
+  lines : Array[String],
+  start : Int32,
+  kind : Int,
+  links : Array[WikiLink],
+  tags : Array[String],
+  blocks : Array[String],
+) -> Int32 {
+  let n = lines.length()
+  let items : Array[String] = []
+  let mut j = start
+  while j < n {
+    match parse_list_marker(lines[j]) {
+      Some((marker_kind, marker_width, content_start)) => {
+        if marker_kind != kind {
+          break
+        }
+        let item_lines : Array[String] = []
+        let first_content = lines[j][content_start:lines[j].length()].to_owned()
+        let mut in_fence = false
+        let mut fence_marker : Char = '\u{0}'
+        let mut fence_len : Int32 = 0
+        match parse_fence_open(first_content) {
+          Some((marker, run, _)) => {
+            in_fence = true
+            fence_marker = marker
+            fence_len = run
+          }
+          None => ()
+        }
+        item_lines.push(first_content)
+        j += 1
+        let mut pending_blank = false
+        while j < n {
+          let raw = lines[j]
+          if in_fence {
+            if is_blank_line(raw) {
+              item_lines.push("")
+              pending_blank = false
+              j += 1
+            } else {
+              let info = leading_whitespace(raw)
+              if info.0 < marker_width {
+                break
+              }
+              let stripped = strip_columns(raw, marker_width)
+              if pending_blank {
+                item_lines.push("")
+                pending_blank = false
+              }
+              if is_fence_close(stripped, fence_marker, fence_len) {
+                in_fence = false
+              }
+              item_lines.push(stripped)
+              j += 1
+            }
+          } else if is_blank_line(raw) {
+            let mut look = j + 1
+            while look < n && is_blank_line(lines[look]) {
+              look += 1
+            }
+            if look < n &&
+              !is_list_line(lines[look]) &&
+              leading_whitespace(lines[look]).0 >= marker_width {
+              pending_blank = true
+              j += 1
+            } else {
+              break
+            }
+          } else if !is_list_line(raw) &&
+            leading_whitespace(raw).0 >= marker_width {
+            let stripped = strip_columns(raw, marker_width)
+            if pending_blank {
+              item_lines.push("")
+              pending_blank = false
+            }
+            match parse_fence_open(stripped) {
+              Some((marker, run, _)) => {
+                in_fence = true
+                fence_marker = marker
+                fence_len = run
+              }
+              None => ()
+            }
+            item_lines.push(stripped)
+            j += 1
+          } else {
+            break
+          }
+        }
+        items.push(render_list_item(item_lines, links, tags))
+      }
+      None => break
+    }
+  }
+  let wrapper = if kind == 1 {
+    "ul"
+  } else {
+    "ol"
+  }
+  blocks.push("<" + wrapper + ">" + join_parts(items, "") + "</" + wrapper + ">")
+  j
+}
 
 ///|
 fn render_blocks(
@@ -691,97 +1138,76 @@ fn render_blocks(
   let n = lines.length()
   let mut i = 0
   while i < n {
-    let current = trim_space(lines[i])
-    if current.length() == 0 {
+    let raw = lines[i]
+    if is_blank_line(raw) {
       i += 1
-    } else if fence_marker_len(current) >= 3 {
-      let content : Array[String] = []
-      let mut j = i + 1
-      while j < n {
-        let candidate = trim_space(lines[j])
-        if is_closing_fence(candidate) {
-          j += 1
-          break
-        }
-        content.push(lines[j])
-        j += 1
-      }
-      blocks.push("<pre><code>" + escape_html(join_parts(content, "\n")) + "</code></pre>")
-      i = j
-    } else if heading_prefix_len(current) > 0 {
-      let prefix = heading_prefix_len(current)
-      let level = heading_hash_count(current)
-      let text = trim_space(current[prefix:current.length()].to_owned())
-      let level_text = level.to_string()
-      blocks.push(
-        "<h" +
-        level_text +
-        ">" +
-        render_inline(text, links, tags) +
-        "</h" +
-        level_text +
-        ">",
-      )
-      i += 1
-    } else if current.has_prefix(">") {
-      let quoted : Array[String] = []
-      let mut j = i
-      while j < n {
-        let candidate = trim_space(lines[j])
-        if candidate.has_prefix(">") {
-          quoted.push(strip_quote_prefix(candidate))
-          j += 1
-        } else {
-          break
-        }
-      }
-      blocks.push("<blockquote>" + render_inline(join_parts(quoted, " "), links, tags) + "</blockquote>")
-      i = j
-    } else if unordered_marker_len(current) > 0 {
-      let items : Array[String] = []
-      let mut j = i
-      while j < n {
-        let candidate = trim_space(lines[j])
-        let marker = unordered_marker_len(candidate)
-        if marker > 0 {
-          let item_text = trim_space(candidate[marker:candidate.length()].to_owned())
-          items.push("<li>" + render_inline(item_text, links, tags) + "</li>")
-          j += 1
-        } else {
-          break
-        }
-      }
-      blocks.push("<ul>" + join_parts(items, "") + "</ul>")
-      i = j
-    } else if ordered_marker_len(current) > 0 {
-      let items : Array[String] = []
-      let mut j = i
-      while j < n {
-        let candidate = trim_space(lines[j])
-        let marker = ordered_marker_len(candidate)
-        if marker > 0 {
-          let item_text = trim_space(candidate[marker:candidate.length()].to_owned())
-          items.push("<li>" + render_inline(item_text, links, tags) + "</li>")
-          j += 1
-        } else {
-          break
-        }
-      }
-      blocks.push("<ol>" + join_parts(items, "") + "</ol>")
-      i = j
     } else {
-      let paragraph : Array[String] = []
-      let mut j = i
-      while j < n {
-        let candidate = trim_space(lines[j])
-        if candidate.length() == 0 || is_block_start(candidate) {
-          break
+      match parse_fence_open(raw) {
+        Some((marker, opening_len, indent)) => {
+          i = render_fence_block(lines, i, marker, opening_len, indent, blocks)
         }
-        paragraph.push(candidate)
-        j += 1
+        None => {
+          if is_indented_code_start(raw) {
+            i = render_indented_code_block(lines, i, blocks)
+          } else {
+            let current = trim_space(raw)
+            if heading_prefix_len(current) > 0 {
+              let prefix = heading_prefix_len(current)
+              let level = heading_hash_count(current)
+              let text = trim_space(current[prefix:current.length()].to_owned())
+              let level_text = level.to_string()
+              blocks.push(
+                "<h" +
+                level_text +
+                ">" +
+                render_inline(text, links, tags) +
+                "</h" +
+                level_text +
+                ">",
+              )
+              i += 1
+            } else {
+              match quote_prefix_end(raw) {
+                Some(_) => {
+                  i = render_blockquote_block(lines, i, links, tags, blocks)
+                }
+                None => {
+                  match parse_list_marker(raw) {
+                    Some((kind, _, _)) => {
+                      i = render_list_block(
+                        lines,
+                        i,
+                        kind,
+                        links,
+                        tags,
+                        blocks,
+                      )
+                    }
+                    None => {
+                      let paragraph : Array[String] = []
+                      let mut j = i
+                      while j < n {
+                        let candidate = lines[j]
+                        if is_paragraph_interrupt(candidate) {
+                          break
+                        }
+                        paragraph.push(trim_space(candidate))
+                        j += 1
+                      }
+                      blocks.push(
+                        "<p>" +
+                        render_inline(join_parts(paragraph, " "), links, tags) +
+                        "</p>",
+                      )
+                      i = j
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
-      blocks.push("<p>" + render_inline(join_parts(paragraph, " "), links, tags) + "</p>")
-      i = j
     }
   }
   blocks

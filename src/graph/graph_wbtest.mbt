@@ -651,3 +651,108 @@ test "list_tags deduplicates and sorts every tag" {
   assert_eq(join_strings(store.list_tags(), ","), "WORK,misc,plan,work")
   assert_eq(NoteStore::new().list_tags().length(), 0)
 }
+
+// ---------------------------------------------------------------------------
+// Graph trust: CommonMark code isolation
+// ---------------------------------------------------------------------------
+
+///|
+test "code blocks never leak fake nodes or tags into graph indexes" {
+  let content =
+    "````\n" +
+    "```\n" +
+    "[[围栏假]] #围栏\n" +
+    "```\n" +
+    "````\n\n" +
+    "~~~\n" +
+    "[[波浪假]] #波浪\n" +
+    "~~~\n\n" +
+    "    [[缩进假]] #缩进\n\n" +
+    "`[[行内假]]` and [[真实行内]] #真实行内\n\n" +
+    "> ```\n" +
+    "> [[引用假]] #引用\n" +
+    "> ```\n" +
+    "> [[引用真]] #引用真\n\n" +
+    "- ```\n" +
+    "  [[列表假]] #列表\n" +
+    "  ```\n" +
+    "- [[列表真]] #列表真"
+  let store = NoteStore::new()
+  store.upsert_note(make_note("n", "Only", content))
+  assert_eq(
+    join_strings(store.get_outgoing_links("n"), ","),
+    "ghost:真实行内,ghost:引用真,ghost:列表真",
+  )
+  assert_eq(
+    join_strings(store.get_unresolved_links(), ","),
+    "列表真,引用真,真实行内",
+  )
+  assert_eq(
+    join_strings(store.list_tags(), ","),
+    "列表真,引用真,真实行内",
+  )
+  let graph = store.get_local_graph("n", 1)
+  assert_eq(graph.nodes.length(), 4)
+  assert_eq(
+    nodes_text(graph),
+    "n@0+,ghost:列表真@1-,ghost:引用真@1-,ghost:真实行内@1-",
+  )
+  assert_eq(
+    edges_text(graph),
+    "n->ghost:列表真,n->ghost:引用真,n->ghost:真实行内",
+  )
+  let mut i = 0
+  while i < graph.nodes.length() {
+    let title = graph.nodes[i].title
+    assert_false(
+      title == "围栏假" ||
+      title == "波浪假" ||
+      title == "缩进假" ||
+      title == "行内假" ||
+      title == "引用假" ||
+      title == "列表假",
+    )
+    i += 1
+  }
+}
+
+///|
+test "closing code blocks restores real edges and leaves no ghosts" {
+  let content =
+    "```\n" +
+    "[[假一]] #假一\n" +
+    "```\n" +
+    "[[真实笔记]] #真\n\n" +
+    "> ~~~\n" +
+    "> [[假二]] #假二\n" +
+    "> ~~~\n" +
+    "> [[真实笔记|别名]] #真\n\n" +
+    "- ```\n" +
+    "  [[假三]] #假三\n" +
+    "  ```\n" +
+    "- [[真实笔记]]"
+  let store = NoteStore::new()
+  store.upsert_note(make_note("real", "真实笔记", ""))
+  store.upsert_note(make_note("a", "Alpha", content))
+  assert_eq(join_strings(store.get_outgoing_links("a"), ","), "real")
+  assert_eq(store.get_unresolved_links().length(), 0)
+  assert_eq(join_strings(store.list_tags(), ","), "真")
+  let graph = store.get_local_graph("a", 1)
+  assert_eq(nodes_text(graph), "a@0+,real@1+")
+  assert_eq(edges_text(graph), "a->real")
+  assert_eq(join_strings(graph.nodes[0].tags, ","), "真")
+  assert_eq(join_strings(graph.nodes[1].tags, ","), "")
+}
+
+///|
+test "unclosed inline backtick does not hide following real links" {
+  let store = NoteStore::new()
+  store.upsert_note(make_note("b", "Beta", ""))
+  store.upsert_note(make_note("a", "Alpha", "`unclosed [[Beta]] #real"))
+  assert_eq(join_strings(store.get_outgoing_links("a"), ","), "b")
+  assert_eq(store.get_unresolved_links().length(), 0)
+  assert_eq(join_strings(store.list_tags(), ","), "real")
+  let graph = store.get_local_graph("a", 1)
+  assert_eq(nodes_text(graph), "a@0+,b@1+")
+  assert_eq(edges_text(graph), "a->b")
+}

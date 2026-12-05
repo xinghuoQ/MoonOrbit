@@ -4,7 +4,7 @@
 
 **A dual-link Markdown editor and local graph engine powered by MoonBit 1.0.**
 
-`MoonBit 1.0` · `194 unit tests` · `MIT License` · `Zero npm dependencies`
+`MoonBit 1.0` · `215 unit tests` · `MIT License` · `Zero npm dependencies`
 
 ---
 
@@ -117,19 +117,43 @@ The diagram above is language-neutral. In short: the browser owns storage and pi
 
 ## 核心模块 · Core modules
 
+### Markdown 兼容范围 · Markdown compatibility scope
+
+**中文**
+
+本项目以 **CommonMark 0.31.2** 为语法基准，并在其上提供 Obsidian 风格的双链与标签扩展。交付范围如下：
+
+| 语法范围 | 状态 | 说明 |
+| --- | --- | --- |
+| ATX 标题、段落、引用块、有序/无序列表 | ✅ 支持 | 渲染为对应 HTML |
+| 围栏代码块（``` 与 ~~~，3 个及以上，支持嵌套长围栏） | ✅ 支持 | 闭合围栏必须同字符且长度不短于开启围栏；代码块内容不提取双链/标签 |
+| 缩进代码块（4 空格或 1 Tab） | ✅ 支持 | 仅在文档开头或空行之后成立，不打断正在进行的普通段落 |
+| 行内代码段（单/多反引号，按连续长度严格配对） | ✅ 支持 | 未闭合的孤立反引号按普通字符回退 |
+| 强调（粗体/斜体）、行内 Markdown 链接 | ✅ 支持 | CommonMark 基础子集 |
+| Obsidian `[[双链]]`、`[[目标\|别名]]`、`#标签` | ✅ 扩展 | 围栏/缩进代码块与行内代码段内一律不提取 |
+| GFM 0.29 常用扩展 | ⚠️ 部分 | 仅覆盖与当前渲染器重合的围栏代码块、列表等；表格、任务列表、删除线、自动链接不在交付范围 |
+| 原生 HTML 块 | ❌ 不支持 | HTML 特殊字符统一转义，按纯文本渲染 |
+| Setext 标题（`===` / `---` 下划线） | ❌ 不支持 | 仅支持 ATX `#` 标题 |
+| 表格、任务列表、脚注、引用式链接 | ❌ 不支持 | 见「路线图」 |
+
+**English**
+
+The parser targets **CommonMark 0.31.2** as its syntax baseline, extended with Obsidian-style wikilinks and tags. It supports ATX headings, paragraphs, blockquotes, ordered/unordered lists, backtick and tilde fenced code (including nested longer fences), four-space/tab indented code and run-length-matched inline code spans. Code block and code span content is escaped and never scanned for wikilinks or tags. GFM 0.29 coverage is partial — only fenced code and lists overlap with the current renderer; tables, task lists, strikethrough and autolinks are out of scope. Native HTML blocks and Setext headings are explicitly unsupported.
+
 ### `src/parser` — Markdown, wikilinks, tags
 
 **中文**
 
-- 行级块解析：标题、围栏代码块、引用、无序/有序列表、段落。
-- 行内解析：粗体、斜体、行内代码、`[普通链接](url)`、`[[目标|别名]]`、`#标签`。
+- 块级状态机：ATX 标题、反引号/波浪号围栏代码块（3 个及以上、嵌套长围栏）、4 空格/Tab 缩进代码块、引用块、有序/无序列表与段落。
+- 行内词法：按反引号连续长度严格配对的行内代码段、粗体、斜体、`[普通链接](url)`、`[[目标|别名]]`、`#标签`。
+- 代码隔离：围栏代码块、缩进代码块与行内代码段共用同一套边界判断，内容只做 HTML 转义渲染，绝不进入双链/标签提取，因此不会向图谱泄露假节点。
 - 所有用户文本与属性值都会 HTML 转义（`& < > "`），因此桥接层返回的 HTML 可安全交给 `innerHTML`。
 - 双链输出为 `<a class="wiki-link" data-target="…" href="#note/…">`，前端据此做跳转。
 - 标签支持中文、字母、数字、`_`、`-`、`/`；`C#`、`foo#bar` 不会被误判为标签。
 
 **English**
 
-Line-based block parsing (headings, fenced code, quotes, lists, paragraphs) plus inline parsing (bold, italic, inline code, links, wikilinks, tags). Every text and attribute value is HTML-escaped, so the bridge output is safe for `innerHTML`. Wikilinks render as `<a class="wiki-link" data-target="…">` for shell-side navigation.
+A block state machine handles ATX headings, backtick and tilde fenced code (three or more markers, including nested longer fences), four-space/tab indented code, blockquotes, lists and paragraphs. Inline scanning pairs code-span delimiters by exact backtick-run length, then handles emphasis, links, wikilinks and tags. Fenced blocks, indented blocks and inline code share the same boundary rules: their content is escaped and never scanned for links or tags, so the graph cannot receive phantom nodes. Every text and attribute value is HTML-escaped, so the bridge output is safe for `innerHTML`.
 
 ### `src/graph` — note store, backlinks, local subgraph
 
@@ -267,10 +291,10 @@ Four stable web APIs plus one legacy smoke-test entry. Each note may carry an op
 
 **中文**
 
-当前 **194 个单元测试全部通过**，覆盖四个包：
+当前 **215 个单元测试全部通过**，覆盖四个包：
 
-- `src/parser`：块级与行内 Markdown、转义、别名双链、标签边界、CRLF。
-- `src/graph`：笔记增删改、反链、幽灵节点、深度截断、BFS 跳数、排序稳定性、`folder` 存储/更新/移动、全文搜索与标签筛选。
+- `src/parser`：块级与行内 Markdown、转义、别名双链、标签边界、CRLF；CommonMark 0.31.2 代码边界（反引号/波浪号围栏、嵌套长围栏、4 空格/Tab 缩进代码块、多反引号与未闭合行内代码、引用块/列表内嵌代码及闭合后恢复提取）。
+- `src/graph`：笔记增删改、反链、幽灵节点、深度截断、BFS 跳数、排序稳定性、`folder` 存储/更新/移动、全文搜索与标签筛选；代码块隔离后的图谱可信性（假节点/幽灵节点不泄漏、真实边恢复）。
 - `src/layout`：中心固定、14/9/7 半径、内外圈半径、节点不重叠、标签宽度估算、竖屏拉伸、异常画布回退、确定性。
 - `src/bridge`：JSON 往返、`folder`/`folders` 往返、`query_notes_json` 关键词/标签/交集查询与标签计数、错误信封、示例库完整性。
 
@@ -279,12 +303,12 @@ $ moon check --deny-warn
 Finished. moon: no work to do
 
 $ moon test
-Total tests: 194, passed: 194, failed: 0.
+Total tests: 215, passed: 215, failed: 0.
 ```
 
 **English**
 
-All **194 unit tests pass**, covering the parser (blocks, inline syntax, escaping, aliases, tag boundaries, CRLF), the graph store (mutation, backlinks, ghost ids, depth clamping, BFS hops, deterministic sorting, folder storage/moves, full-text search and tag filters), layout (center pinning, 14/9/7 radii, ring radii, non-overlap, label-width clearance, portrait stretching, invalid-canvas fallback, determinism) and the JSON bridge (folder round-trips, keyword/tag/intersection queries, per-tag counts, error envelope, sample vault).
+All **215 unit tests pass**, covering the parser (blocks, inline syntax, escaping, aliases, tag boundaries, CRLF, and CommonMark 0.31.2 code isolation across backtick/tilde fences, nested long fences, four-space/tab indented code, multi-backtick and unclosed inline code, and fenced/indented code inside quotes and lists), the graph store (mutation, backlinks, ghost ids, depth clamping, BFS hops, deterministic sorting, folder storage/moves, full-text search and tag filters, plus code-isolation graph trust with no fake or ghost nodes and real edges resuming after close), layout (center pinning, 14/9/7 radii, ring radii, non-overlap, label-width clearance, portrait stretching, invalid-canvas fallback, determinism) and the JSON bridge (folder round-trips, keyword/tag/intersection queries, per-tag counts, error envelope, sample vault).
 
 ---
 

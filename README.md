@@ -121,24 +121,38 @@ The diagram above is language-neutral. In short: the browser owns storage and pi
 
 **中文**
 
-本项目以 **CommonMark 0.31.2** 为语法基准，并在其上提供 Obsidian 风格的双链与标签扩展。交付范围如下：
+本项目以 **CommonMark 0.31.2** 为语法基准，并在其上提供 Obsidian 风格的双链与标签扩展。**结项目标：完整兼容 CommonMark 0.31.2 全部必选语法，并接入 CommonMark 0.31.2 官方 spec 测试集进行验证。** 当前初审版本已实现的能力与结项前计划补齐的规范行为分列如下。
+
+**当前初审版本已实现（215 个测试，含 5 类合法代码块与双链隔离）**
 
 | 语法范围 | 状态 | 说明 |
 | --- | --- | --- |
-| ATX 标题、段落、引用块、有序/无序列表 | ✅ 支持 | 渲染为对应 HTML |
-| 围栏代码块（``` 与 ~~~，3 个及以上，支持嵌套长围栏） | ✅ 支持 | 闭合围栏必须同字符且长度不短于开启围栏；代码块内容不提取双链/标签 |
-| 缩进代码块（4 空格或 1 Tab） | ✅ 支持 | 仅在文档开头或空行之后成立，不打断正在进行的普通段落 |
-| 行内代码段（单/多反引号，按连续长度严格配对） | ✅ 支持 | 未闭合的孤立反引号按普通字符回退 |
-| 强调（粗体/斜体）、行内 Markdown 链接 | ✅ 支持 | CommonMark 基础子集 |
+| ATX 标题、段落、引用块、有序/无序列表 | ✅ 已实现 | 渲染为对应 HTML |
+| 围栏代码块（``` 与 ~~~，3 个及以上，支持嵌套长围栏） | ✅ 已实现 | 闭合围栏必须同字符且长度不短于开启围栏；代码块内容不提取双链/标签 |
+| 缩进代码块（4 空格或 1 Tab） | ✅ 已实现 | 仅在文档开头或空行之后成立，不打断正在进行的普通段落 |
+| 行内代码段（单/多反引号，按连续长度严格配对） | ✅ 已实现 | 未闭合的孤立反引号按普通字符回退 |
+| 强调（粗体/斜体）、行内 Markdown 链接 | ✅ 已实现 | CommonMark 基础子集 |
 | Obsidian `[[双链]]`、`[[目标\|别名]]`、`#标签` | ✅ 扩展 | 围栏/缩进代码块与行内代码段内一律不提取 |
-| GFM 0.29 常用扩展 | ⚠️ 部分 | 仅覆盖与当前渲染器重合的围栏代码块、列表等；表格、任务列表、删除线、自动链接不在交付范围 |
-| 原生 HTML 块 | ❌ 不支持 | HTML 特殊字符统一转义，按纯文本渲染 |
-| Setext 标题（`===` / `---` 下划线） | ❌ 不支持 | 仅支持 ATX `#` 标题 |
-| 表格、任务列表、脚注、引用式链接 | ❌ 不支持 | 见「路线图」 |
+| GFM 0.29 常用扩展 | ⚠️ 部分 | 仅覆盖与当前渲染器重合的围栏代码块、列表等；表格、任务列表、删除线暂未实现 |
+
+**结项完整兼容目标 / 路线图（CommonMark 0.31.2 剩余必选规范行为）**
+
+以下语法当前初审版本尚未实现或仅按纯文本处理，**计划在结项前完整实现，并接入 CommonMark 0.31.2 官方 spec 测试集验证**：
+
+| 语法范围 | 当前状态 | 结项目标 |
+| --- | --- | --- |
+| Setext 标题（`===` / `---` 下划线） | 未实现，仅支持 ATX `#` 标题 | 完整支持 Setext 标题 |
+| 引用式链接定义与引用链接 | 未实现，仅支持行内 `[文本](url)` | 支持 `[label]: destination` 定义及 `[text][label]`、`[text][]`、`[text]` 引用 |
+| 原生 HTML 块与行内 HTML | 按纯文本转义 | 按 CommonMark 规则识别并原样输出 |
+| 自动链接（`<https://…>`、`<mailto:…>` 等） | 未实现 | 支持 URI 与 Email 自动链接 |
+| HTML 实体与数字字符引用（`&amp;`、`&#35;`、`&#x22;` 等） | 未解码 | 按 CommonMark 规则解析并解码 |
+| 主题分隔线、图片等其他剩余必选语法 | 未实现或部分实现 | 全部按 CommonMark 0.31.2 规范补齐 |
+
+> 表格、任务列表、脚注、删除线等属于 GFM / Obsidian 扩展而非 CommonMark 必选语法，将在结项前按需补齐或明确标注。
 
 **English**
 
-The parser targets **CommonMark 0.31.2** as its syntax baseline, extended with Obsidian-style wikilinks and tags. It supports ATX headings, paragraphs, blockquotes, ordered/unordered lists, backtick and tilde fenced code (including nested longer fences), four-space/tab indented code and run-length-matched inline code spans. Code block and code span content is escaped and never scanned for wikilinks or tags. GFM 0.29 coverage is partial — only fenced code and lists overlap with the current renderer; tables, task lists, strikethrough and autolinks are out of scope. Native HTML blocks and Setext headings are explicitly unsupported.
+The parser targets **CommonMark 0.31.2** as its syntax baseline, extended with Obsidian-style wikilinks and tags. **The completion goal is full compatibility with all mandatory CommonMark 0.31.2 syntax, validated against the official CommonMark 0.31.2 spec test suite.** The current preliminary release (215 tests) already implements ATX headings, paragraphs, blockquotes, ordered/unordered lists, backtick and tilde fenced code (including nested longer fences), four-space/tab indented code, run-length-matched inline code spans, emphasis and inline links, plus Obsidian wikilinks and tags; code block and code span content is escaped and never scanned for wikilinks or tags. Before completion, the remaining mandatory CommonMark 0.31.2 behaviors will be implemented and verified against the official spec suite: Setext headings, reference link definitions and reference links, native HTML blocks and inline HTML, autolinks, HTML entities and numeric character references, thematic breaks, images, and other remaining mandatory syntax. GFM 0.29 coverage is currently partial (fenced code and lists only; tables, task lists and strikethrough are planned). Tables, task lists, footnotes and strikethrough are GFM/Obsidian extensions rather than mandatory CommonMark syntax.
 
 ### `src/parser` — Markdown, wikilinks, tags
 
@@ -451,6 +465,7 @@ MoonOrbit/
 
 ## 路线图 · Roadmap
 
+- [ ] CommonMark 0.31.2 完整兼容：Setext 标题、引用式链接、原生 HTML 块/行内 HTML、自动链接、HTML 实体与数字字符引用等，并接入官方 spec 测试集验证 / full CommonMark 0.31.2 compliance validated against the official spec test suite
 - [ ] 表格、任务列表、脚注等扩展 Markdown 语法 / tables, task lists, footnotes
 - [x] 标签筛选胶囊栏 / tag-filter capsules
 - [ ] 全文搜索高亮 / search-term highlighting

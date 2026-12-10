@@ -6,6 +6,8 @@ pub fn parse_markdown(String) -> ParseResult
 
 pub fn parser_status() -> String
 
+pub fn render_commonmark(String) -> String
+
 // Errors
 
 // Types and methods

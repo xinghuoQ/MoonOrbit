@@ -461,6 +461,15 @@ pub fn render_markdown_json(markdown : String) -> String {
 }
 
 ///|
+/// Render Markdown to plain CommonMark HTML, without the MoonOrbit
+/// `[[wikilink]]` and `#tag` extension wrappers. Used by the local conformance
+/// harness to compare against the official CommonMark 0.31.2 examples.
+#export_name("render_commonmark")
+pub fn render_commonmark(markdown : String) -> String {
+  @parser.render_commonmark(markdown)
+}
+
+///|
 /// Stateless workspace computation for the web front end.
 ///
 /// The request is

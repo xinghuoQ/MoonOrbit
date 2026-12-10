@@ -32,8 +32,26 @@ pub fn parser_status() -> String {
 pub fn parse_markdown(input : String) -> ParseResult {
   let links : Array[WikiLink] = []
   let tags : Array[String] = []
-  let html = render_document(input, links, tags)
+  let html = render_document(input, links, tags, true)
   { html: html, links: links, tags: tags }
+}
+
+///|
+/// Render Markdown as plain CommonMark HTML for conformance testing.
+///
+/// The same block/inline renderer is used as `parse_markdown`, but the
+/// MoonOrbit `[[wikilink]]` and `#tag` extension wrappers are disabled, so
+/// `[[target]]` and `#tag` stay literal text. The result follows the
+/// CommonMark convention of terminating a non-empty document with a newline.
+pub fn render_commonmark(input : String) -> String {
+  let links : Array[WikiLink] = []
+  let tags : Array[String] = []
+  let html = render_document(input, links, tags, false)
+  if html.length() > 0 {
+    html + "\n"
+  } else {
+    html
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -247,7 +265,11 @@ fn normalize_code_span(raw : String) -> String {
 ///|
 /// Find the closing `**` of a bold span, skipping inline code and wikilinks so
 /// markers inside them cannot close the span.
-fn find_bold_close(s : String, from : Int32) -> Int32? {
+fn find_bold_close(
+  s : String,
+  from : Int32,
+  enable_extensions : Bool,
+) -> Int32? {
   let n = s.length()
   let mut i = from
   while i + 1 < n {
@@ -258,7 +280,7 @@ fn find_bold_close(s : String, from : Int32) -> Int32? {
         Some(close) => i = close + run
         None => i += run
       }
-    } else if c == '[' && char_at(s, i + 1) == '[' {
+    } else if enable_extensions && c == '[' && char_at(s, i + 1) == '[' {
       match find_wiki_close(s, i + 2) {
         Some(close) => i = close + 2
         None => i += 1
@@ -275,7 +297,11 @@ fn find_bold_close(s : String, from : Int32) -> Int32? {
 ///|
 /// Find the closing single `*` of an italic span. Entire `**bold**` spans,
 /// inline code and wikilinks are skipped so their markers are not consumed.
-fn find_italic_close(s : String, from : Int32) -> Int32? {
+fn find_italic_close(
+  s : String,
+  from : Int32,
+  enable_extensions : Bool,
+) -> Int32? {
   let n = s.length()
   let mut i = from
   while i < n {
@@ -286,14 +312,14 @@ fn find_italic_close(s : String, from : Int32) -> Int32? {
         Some(close) => i = close + run
         None => i += run
       }
-    } else if c == '[' && char_at(s, i + 1) == '[' {
+    } else if enable_extensions && c == '[' && char_at(s, i + 1) == '[' {
       match find_wiki_close(s, i + 2) {
         Some(close) => i = close + 2
         None => i += 1
       }
     } else if c == '*' {
       if char_at(s, i + 1) == '*' {
-        match find_bold_close(s, i + 2) {
+        match find_bold_close(s, i + 2, enable_extensions) {
           Some(close) => i = close + 2
           None => i += 1
         }
@@ -476,6 +502,7 @@ fn render_inline(
   text : String,
   links : Array[WikiLink],
   tags : Array[String],
+  enable_extensions : Bool,
 ) -> String {
   let sb = StringBuilder()
   let n = text.length()
@@ -502,7 +529,7 @@ fn render_inline(
           i += run
         }
       }
-    } else if c == '[' && char_at(text, i + 1) == '[' {
+    } else if enable_extensions && c == '[' && char_at(text, i + 1) == '[' {
       match parse_wiki_link(text, i) {
         Some((target, alias_opt, next)) => {
           record_link(links, target, alias_opt)
@@ -520,7 +547,7 @@ fn render_inline(
           sb.write_string("<a href=\"")
           sb.write_string(escape_attr(url))
           sb.write_string("\">")
-          sb.write_string(render_inline(label, links, tags))
+          sb.write_string(render_inline(label, links, tags, enable_extensions))
           sb.write_string("</a>")
           i = next
         }
@@ -530,12 +557,17 @@ fn render_inline(
         }
       }
     } else if c == '*' && char_at(text, i + 1) == '*' {
-      match find_bold_close(text, i + 2) {
+      match find_bold_close(text, i + 2, enable_extensions) {
         Some(close) => {
           if close > i + 2 {
             sb.write_string("<strong>")
             sb.write_string(
-              render_inline(text[i + 2:close].to_owned(), links, tags),
+              render_inline(
+                text[i + 2:close].to_owned(),
+                links,
+                tags,
+                enable_extensions,
+              ),
             )
             sb.write_string("</strong>")
             i = close + 2
@@ -550,12 +582,17 @@ fn render_inline(
         }
       }
     } else if c == '*' {
-      match find_italic_close(text, i + 1) {
+      match find_italic_close(text, i + 1, enable_extensions) {
         Some(close) => {
           if close > i + 1 {
             sb.write_string("<em>")
             sb.write_string(
-              render_inline(text[i + 1:close].to_owned(), links, tags),
+              render_inline(
+                text[i + 1:close].to_owned(),
+                links,
+                tags,
+                enable_extensions,
+              ),
             )
             sb.write_string("</em>")
             i = close + 1
@@ -569,7 +606,7 @@ fn render_inline(
           i += 1
         }
       }
-    } else if c == '#' && is_tag_boundary(text, i) {
+    } else if enable_extensions && c == '#' && is_tag_boundary(text, i) {
       match scan_tag(text, i) {
         Some((tag, next)) => {
           sb.write_char('#')
@@ -960,6 +997,7 @@ fn render_blockquote_block(
   start : Int32,
   links : Array[WikiLink],
   tags : Array[String],
+  enable_extensions : Bool,
   blocks : Array[String],
 ) -> Int32 {
   let n = lines.length()
@@ -984,12 +1022,12 @@ fn render_blockquote_block(
     }
   }
   if has_code || has_blank {
-    let rendered = render_blocks(inner, links, tags)
+    let rendered = render_blocks(inner, links, tags, enable_extensions)
     blocks.push("<blockquote>" + join_parts(rendered, "\n") + "</blockquote>")
   } else {
     blocks.push(
       "<blockquote>" +
-      render_inline(join_parts(inner, " "), links, tags) +
+      render_inline(join_parts(inner, " "), links, tags, enable_extensions) +
       "</blockquote>",
     )
   }
@@ -1001,6 +1039,7 @@ fn render_list_item(
   item_lines : Array[String],
   links : Array[WikiLink],
   tags : Array[String],
+  enable_extensions : Bool,
 ) -> String {
   let mut has_block_code = false
   let mut has_blank = false
@@ -1016,10 +1055,15 @@ fn render_list_item(
   }
   if has_block_code || has_blank {
     "<li>" +
-    join_parts(render_blocks(item_lines, links, tags), "\n") +
+    join_parts(
+      render_blocks(item_lines, links, tags, enable_extensions),
+      "\n",
+    ) +
     "</li>"
   } else {
-    "<li>" + render_inline(join_parts(item_lines, " "), links, tags) + "</li>"
+    "<li>" +
+    render_inline(join_parts(item_lines, " "), links, tags, enable_extensions) +
+    "</li>"
   }
 }
 
@@ -1030,6 +1074,7 @@ fn render_list_block(
   kind : Int,
   links : Array[WikiLink],
   tags : Array[String],
+  enable_extensions : Bool,
   blocks : Array[String],
 ) -> Int32 {
   let n = lines.length()
@@ -1114,7 +1159,7 @@ fn render_list_block(
             break
           }
         }
-        items.push(render_list_item(item_lines, links, tags))
+        items.push(render_list_item(item_lines, links, tags, enable_extensions))
       }
       None => break
     }
@@ -1133,6 +1178,7 @@ fn render_blocks(
   lines : Array[String],
   links : Array[WikiLink],
   tags : Array[String],
+  enable_extensions : Bool,
 ) -> Array[String] {
   let blocks : Array[String] = []
   let n = lines.length()
@@ -1160,7 +1206,7 @@ fn render_blocks(
                 "<h" +
                 level_text +
                 ">" +
-                render_inline(text, links, tags) +
+                render_inline(text, links, tags, enable_extensions) +
                 "</h" +
                 level_text +
                 ">",
@@ -1169,7 +1215,14 @@ fn render_blocks(
             } else {
               match quote_prefix_end(raw) {
                 Some(_) => {
-                  i = render_blockquote_block(lines, i, links, tags, blocks)
+                  i = render_blockquote_block(
+                    lines,
+                    i,
+                    links,
+                    tags,
+                    enable_extensions,
+                    blocks,
+                  )
                 }
                 None => {
                   match parse_list_marker(raw) {
@@ -1180,6 +1233,7 @@ fn render_blocks(
                         kind,
                         links,
                         tags,
+                        enable_extensions,
                         blocks,
                       )
                     }
@@ -1196,7 +1250,12 @@ fn render_blocks(
                       }
                       blocks.push(
                         "<p>" +
-                        render_inline(join_parts(paragraph, " "), links, tags) +
+                        render_inline(
+                          join_parts(paragraph, " "),
+                          links,
+                          tags,
+                          enable_extensions,
+                        ) +
                         "</p>",
                       )
                       i = j
@@ -1218,6 +1277,10 @@ fn render_document(
   input : String,
   links : Array[WikiLink],
   tags : Array[String],
+  enable_extensions : Bool,
 ) -> String {
-  join_parts(render_blocks(split_lines(input), links, tags), "\n")
+  join_parts(
+    render_blocks(split_lines(input), links, tags, enable_extensions),
+    "\n",
+  )
 }

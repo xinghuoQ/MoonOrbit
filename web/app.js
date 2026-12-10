@@ -24,6 +24,21 @@ const DEFAULT_FOLDER = '';
 const COMPUTE_DEBOUNCE_MS = 120;
 const RESIZE_DEBOUNCE_MS = 180;
 const SAMPLE_EXPANDED_FOLDER = '01-快速开始';
+const LAYOUT_STORAGE_KEY = 'moonorbit.layout.v1';
+const LAYOUT_DEFAULTS = Object.freeze({
+  leftWidth: 286,
+  rightWidth: 380,
+  leftCollapsed: false,
+  rightCollapsed: false,
+});
+const LEFT_WIDTH_MIN = 210;
+const LEFT_WIDTH_MAX = 420;
+const RIGHT_WIDTH_MIN = 240;
+const RIGHT_WIDTH_MAX = 520;
+const CENTER_WIDTH_MIN = 380;
+const SPLITTER_WIDTH = 14;
+const LAYOUT_TRANSITION_MS = 240;
+const STACKED_LAYOUT_QUERY = '(max-width: 960px)';
 
 const state = {
   notes: [],
@@ -42,11 +57,19 @@ const state = {
   tagMatches: null,
   selectedFolder: DEFAULT_FOLDER,
   expandedFolders: new Set(),
+  layout: { ...LAYOUT_DEFAULTS },
 };
 
 const $ = (selector) => document.querySelector(selector);
 
 const els = {
+  app: $('.app'),
+  paneLeft: $('#pane-left'),
+  paneRight: $('#pane-right'),
+  splitterLeft: $('#splitter-left'),
+  splitterRight: $('#splitter-right'),
+  toggleLeft: $('#toggle-left-pane'),
+  toggleRight: $('#toggle-right-pane'),
   searchInput: $('#search-input'),
   newNoteBtn: $('#new-note-btn'),
   newFolderBtn: $('#new-folder-btn'),
@@ -114,6 +137,340 @@ function toast(message) {
   toastTimer = window.setTimeout(() => {
     els.toast.classList.remove('is-visible');
   }, 2400);
+}
+
+// ---------------------------------------------------------------------------
+// Layout: collapsible sidebars, resizable splitters, persistence
+// ---------------------------------------------------------------------------
+
+function clampLayoutNumber(value, min, max, fallback) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(number)));
+}
+
+function readStoredLayout() {
+  try {
+    const raw = window.localStorage.getItem(LAYOUT_STORAGE_KEY);
+    if (!raw) return { ...LAYOUT_DEFAULTS };
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return { ...LAYOUT_DEFAULTS };
+    return {
+      leftWidth: clampLayoutNumber(
+        data.leftWidth,
+        LEFT_WIDTH_MIN,
+        LEFT_WIDTH_MAX,
+        LAYOUT_DEFAULTS.leftWidth,
+      ),
+      rightWidth: clampLayoutNumber(
+        data.rightWidth,
+        RIGHT_WIDTH_MIN,
+        RIGHT_WIDTH_MAX,
+        LAYOUT_DEFAULTS.rightWidth,
+      ),
+      leftCollapsed: data.leftCollapsed === true,
+      rightCollapsed: data.rightCollapsed === true,
+    };
+  } catch (error) {
+    console.warn('无法读取本地布局，改用默认布局。', error);
+    return { ...LAYOUT_DEFAULTS };
+  }
+}
+
+function persistLayout() {
+  try {
+    window.localStorage.setItem(
+      LAYOUT_STORAGE_KEY,
+      JSON.stringify({ version: 1, ...state.layout }),
+    );
+  } catch (error) {
+    console.warn('无法保存本地布局。', error);
+  }
+}
+
+function layoutMetrics() {
+  const styles = window.getComputedStyle(els.app);
+  const paddingLeft = Number.parseFloat(styles.paddingLeft) || 0;
+  const paddingRight = Number.parseFloat(styles.paddingRight) || 0;
+  const splitterWidth =
+    Number.parseFloat(styles.getPropertyValue('--splitter-width')) ||
+    SPLITTER_WIDTH;
+  return { horizontalChrome: paddingLeft + paddingRight + splitterWidth * 2 };
+}
+
+function isStackedLayout() {
+  return window.matchMedia(STACKED_LAYOUT_QUERY).matches;
+}
+
+function effectivePaneWidths() {
+  let left = clampLayoutNumber(
+    state.layout.leftWidth,
+    LEFT_WIDTH_MIN,
+    LEFT_WIDTH_MAX,
+    LAYOUT_DEFAULTS.leftWidth,
+  );
+  let right = clampLayoutNumber(
+    state.layout.rightWidth,
+    RIGHT_WIDTH_MIN,
+    RIGHT_WIDTH_MAX,
+    LAYOUT_DEFAULTS.rightWidth,
+  );
+  if (!isStackedLayout()) {
+    const available =
+      window.innerWidth - layoutMetrics().horizontalChrome - CENTER_WIDTH_MIN;
+    if (left + right > available) {
+      let overflow = left + right - available;
+      const rightCut = Math.min(overflow, Math.max(0, right - RIGHT_WIDTH_MIN));
+      right -= rightCut;
+      overflow -= rightCut;
+      if (overflow > 0) {
+        left = Math.max(LEFT_WIDTH_MIN, left - overflow);
+      }
+    }
+  }
+  return { left, right };
+}
+
+function applyLayout({ widths = null, refreshGraph = false } = {}) {
+  const effective = widths || effectivePaneWidths();
+  els.app.style.setProperty('--left-pane-width', `${effective.left}px`);
+  els.app.style.setProperty('--right-pane-width', `${effective.right}px`);
+
+  const leftCollapsed = state.layout.leftCollapsed;
+  const rightCollapsed = state.layout.rightCollapsed;
+  els.app.classList.toggle('is-left-collapsed', leftCollapsed);
+  els.app.classList.toggle('is-right-collapsed', rightCollapsed);
+
+  const stacked = isStackedLayout();
+  const leftInert = leftCollapsed && !stacked;
+  const rightInert = rightCollapsed && !stacked;
+  els.paneLeft.inert = leftInert;
+  els.paneRight.inert = rightInert;
+  els.paneLeft.setAttribute('aria-hidden', String(leftInert));
+  els.paneRight.setAttribute('aria-hidden', String(rightInert));
+
+  const leftToggleLabel = leftCollapsed ? '展开侧边栏' : '收起侧边栏';
+  const rightToggleLabel = rightCollapsed ? '展开图谱' : '收起图谱';
+  els.toggleLeft.title = leftToggleLabel;
+  els.toggleLeft.setAttribute('aria-label', leftToggleLabel);
+  els.toggleLeft.setAttribute('aria-expanded', String(!leftCollapsed));
+  els.toggleRight.title = rightToggleLabel;
+  els.toggleRight.setAttribute('aria-label', rightToggleLabel);
+  els.toggleRight.setAttribute('aria-expanded', String(!rightCollapsed));
+
+  els.splitterLeft.setAttribute('aria-hidden', String(leftCollapsed));
+  els.splitterRight.setAttribute('aria-hidden', String(rightCollapsed));
+  els.splitterLeft.tabIndex = leftCollapsed ? -1 : 0;
+  els.splitterRight.tabIndex = rightCollapsed ? -1 : 0;
+  els.splitterLeft.setAttribute('aria-valuenow', String(effective.left));
+  els.splitterLeft.setAttribute('aria-valuemin', String(LEFT_WIDTH_MIN));
+  els.splitterLeft.setAttribute('aria-valuemax', String(LEFT_WIDTH_MAX));
+  els.splitterRight.setAttribute('aria-valuenow', String(effective.right));
+  els.splitterRight.setAttribute('aria-valuemin', String(RIGHT_WIDTH_MIN));
+  els.splitterRight.setAttribute('aria-valuemax', String(RIGHT_WIDTH_MAX));
+
+  if (refreshGraph) refreshGraphLayout();
+}
+
+let graphRefreshTimer = null;
+
+function refreshGraphLayout() {
+  state.graphSignature = null;
+  scheduleCompute();
+  window.clearTimeout(graphRefreshTimer);
+  graphRefreshTimer = window.setTimeout(() => {
+    graphRefreshTimer = null;
+    state.graphSignature = null;
+    computeAndRender();
+  }, LAYOUT_TRANSITION_MS + 40);
+}
+
+function setPaneCollapsed(side, collapsed) {
+  if (side === 'left') {
+    if (state.layout.leftCollapsed === collapsed) return;
+    state.layout.leftCollapsed = collapsed;
+  } else {
+    if (state.layout.rightCollapsed === collapsed) return;
+    state.layout.rightCollapsed = collapsed;
+  }
+  persistLayout();
+  applyLayout();
+  if (side === 'right' && !collapsed) refreshGraphLayout();
+}
+
+let splitterDrag = null;
+
+function bindSplitter(element, side) {
+  element.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || isStackedLayout()) return;
+    const collapsed =
+      side === 'left'
+        ? state.layout.leftCollapsed
+        : state.layout.rightCollapsed;
+    if (collapsed) return;
+
+    event.preventDefault();
+    const effective = effectivePaneWidths();
+    splitterDrag = {
+      pointerId: event.pointerId,
+      side,
+      startX: event.clientX,
+      left: effective.left,
+      right: effective.right,
+      available:
+        window.innerWidth -
+        layoutMetrics().horizontalChrome -
+        CENTER_WIDTH_MIN,
+      moved: false,
+    };
+    element.setPointerCapture(event.pointerId);
+    element.classList.add('is-dragging');
+    els.app.classList.add('is-resizing');
+    document.body.classList.add('is-resizing');
+  });
+
+  element.addEventListener('pointermove', (event) => {
+    if (
+      !splitterDrag ||
+      splitterDrag.side !== side ||
+      splitterDrag.pointerId !== event.pointerId
+    ) {
+      return;
+    }
+    const delta = event.clientX - splitterDrag.startX;
+    if (side === 'left') {
+      const maxLeft = Math.max(
+        LEFT_WIDTH_MIN,
+        Math.min(LEFT_WIDTH_MAX, splitterDrag.available - splitterDrag.right),
+      );
+      state.layout.leftWidth = Math.min(
+        maxLeft,
+        Math.max(LEFT_WIDTH_MIN, splitterDrag.left + delta),
+      );
+    } else {
+      const maxRight = Math.max(
+        RIGHT_WIDTH_MIN,
+        Math.min(RIGHT_WIDTH_MAX, splitterDrag.available - splitterDrag.left),
+      );
+      state.layout.rightWidth = Math.min(
+        maxRight,
+        Math.max(RIGHT_WIDTH_MIN, splitterDrag.right - delta),
+      );
+    }
+    splitterDrag.moved = true;
+    applyLayout({
+      widths:
+        side === 'left'
+          ? { left: state.layout.leftWidth, right: splitterDrag.right }
+          : { left: splitterDrag.left, right: state.layout.rightWidth },
+    });
+    state.graphSignature = null;
+    scheduleCompute();
+  });
+
+  const finish = (event) => {
+    if (
+      !splitterDrag ||
+      splitterDrag.side !== side ||
+      splitterDrag.pointerId !== event.pointerId
+    ) {
+      return;
+    }
+    const moved = splitterDrag.moved;
+    splitterDrag = null;
+    if (element.hasPointerCapture(event.pointerId)) {
+      element.releasePointerCapture(event.pointerId);
+    }
+    element.classList.remove('is-dragging');
+    els.app.classList.remove('is-resizing');
+    document.body.classList.remove('is-resizing');
+    persistLayout();
+    if (moved) refreshGraphLayout();
+  };
+
+  element.addEventListener('pointerup', finish);
+  element.addEventListener('pointercancel', finish);
+
+  element.addEventListener('keydown', (event) => {
+    if (isStackedLayout()) return;
+    const collapsed =
+      side === 'left'
+        ? state.layout.leftCollapsed
+        : state.layout.rightCollapsed;
+    if (collapsed) return;
+
+    const effective = effectivePaneWidths();
+    const available =
+      window.innerWidth - layoutMetrics().horizontalChrome - CENTER_WIDTH_MIN;
+    const step = event.shiftKey ? 32 : 8;
+    let handled = true;
+    if (side === 'left') {
+      const maxLeft = Math.max(
+        LEFT_WIDTH_MIN,
+        Math.min(LEFT_WIDTH_MAX, available - effective.right),
+      );
+      let next = effective.left;
+      if (event.key === 'ArrowLeft') next -= step;
+      else if (event.key === 'ArrowRight') next += step;
+      else if (event.key === 'Home') next = LEFT_WIDTH_MIN;
+      else if (event.key === 'End') next = maxLeft;
+      else handled = false;
+      if (handled) {
+        state.layout.leftWidth = Math.min(
+          maxLeft,
+          Math.max(LEFT_WIDTH_MIN, next),
+        );
+      }
+    } else {
+      const maxRight = Math.max(
+        RIGHT_WIDTH_MIN,
+        Math.min(RIGHT_WIDTH_MAX, available - effective.left),
+      );
+      let next = effective.right;
+      if (event.key === 'ArrowLeft') next += step;
+      else if (event.key === 'ArrowRight') next -= step;
+      else if (event.key === 'Home') next = RIGHT_WIDTH_MIN;
+      else if (event.key === 'End') next = maxRight;
+      else handled = false;
+      if (handled) {
+        state.layout.rightWidth = Math.min(
+          maxRight,
+          Math.max(RIGHT_WIDTH_MIN, next),
+        );
+      }
+    }
+    if (!handled) return;
+
+    event.preventDefault();
+    applyLayout();
+    persistLayout();
+    refreshGraphLayout();
+  });
+}
+
+function bindLayoutControls() {
+  els.toggleLeft.addEventListener('click', () =>
+    setPaneCollapsed('left', !state.layout.leftCollapsed),
+  );
+  els.toggleRight.addEventListener('click', () =>
+    setPaneCollapsed('right', !state.layout.rightCollapsed),
+  );
+
+  bindSplitter(els.splitterLeft, 'left');
+  bindSplitter(els.splitterRight, 'right');
+
+  const handleViewportResize = debounce(() => {
+    applyLayout({
+      refreshGraph: isStackedLayout() || !state.layout.rightCollapsed,
+    });
+  }, RESIZE_DEBOUNCE_MS);
+  window.addEventListener('resize', handleViewportResize);
+
+  els.paneRight.addEventListener('transitionend', (event) => {
+    if (event.propertyName === 'width' && !state.layout.rightCollapsed) {
+      refreshGraphLayout();
+    }
+  });
 }
 
 function normalizeFolder(value) {
@@ -608,7 +965,6 @@ function toggleFolder(folder) {
 
 function selectFolder(folder) {
   state.selectedFolder = normalizeFolder(folder);
-  state.expandedFolders.add(state.selectedFolder);
   persist();
   renderTree();
 }
@@ -1085,6 +1441,13 @@ function bindEvents() {
     renderTree();
   });
 
+  els.folderTree.addEventListener('click', (event) => {
+    if (event.target.closest('button')) return;
+    const item = event.target.closest('.tree-folder');
+    if (!item) return;
+    toggleFolder(item.dataset.folder || '');
+  });
+
   els.newNoteBtn.addEventListener('click', newDocument);
 
   els.newFolderBtn.addEventListener('click', createFolder);
@@ -1267,8 +1630,12 @@ function observeGraphResize() {
 // ---------------------------------------------------------------------------
 
 function boot() {
+  state.layout = readStoredLayout();
   bindEvents();
   bindGlobalShortcuts();
+  bindLayoutControls();
+  applyLayout();
+  els.app.classList.add('is-layout-ready');
   const restored = restoreVault();
 
   if (restored) {

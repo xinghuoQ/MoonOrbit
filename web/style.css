@@ -115,11 +115,189 @@ ul {
    ========================================================================== */
 
 .app {
-  display: grid;
-  grid-template-columns: 286px minmax(430px, 1fr) minmax(340px, 420px);
-  gap: 14px;
+  --left-pane-width: 286px;
+  --right-pane-width: 380px;
+  --splitter-width: 14px;
+  display: flex;
+  gap: 0;
   height: 100dvh;
   padding: 14px;
+}
+
+/* --------------------------------------------------------------------------
+   Fixed pane toggles and resize splitters
+   -------------------------------------------------------------------------- */
+
+.pane-toggle {
+  position: fixed;
+  top: 24px;
+  z-index: 60;
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-soft);
+  background: rgba(255, 253, 248, 0.94);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: 0 1px 2px rgba(74, 58, 31, 0.06),
+    0 10px 24px -18px rgba(74, 58, 31, 0.4);
+  transition: color var(--duration-fast) ease,
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease, transform var(--duration-fast) ease;
+}
+
+.pane-toggle-left {
+  left: 24px;
+}
+
+.pane-toggle-right {
+  right: 24px;
+}
+
+.pane-toggle:hover {
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  box-shadow: 0 1px 2px rgba(47, 99, 232, 0.08),
+    0 12px 26px -18px rgba(47, 99, 232, 0.45);
+}
+
+.pane-toggle:active {
+  transform: scale(0.94);
+}
+
+.pane-toggle-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.pane-icon-frame {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  opacity: 0.72;
+}
+
+.pane-icon-divider {
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0.55;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.pane-icon-panel {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0.58;
+  transition: fill var(--duration-fast) ease,
+    stroke var(--duration-fast) ease, opacity var(--duration-fast) ease;
+}
+
+.pane-toggle:hover .pane-icon-frame,
+.pane-toggle:hover .pane-icon-divider {
+  opacity: 0.9;
+}
+
+.pane-toggle[aria-expanded="true"] .pane-icon-panel {
+  fill: #dce7ff;
+  stroke: #b9cdfb;
+  opacity: 1;
+}
+
+.pane-toggle[aria-expanded="true"] .pane-icon-divider {
+  opacity: 0.45;
+}
+
+.pane-toggle[aria-expanded="false"] .pane-icon-panel {
+  fill: none;
+  stroke: currentColor;
+  opacity: 0.6;
+}
+
+.splitter {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 var(--splitter-width);
+  align-self: stretch;
+  cursor: col-resize;
+  touch-action: none;
+  transition: flex-basis 240ms var(--ease-out), opacity 180ms ease;
+}
+
+.splitter::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 42px;
+  background: transparent;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  transition: height var(--duration-fast) ease,
+    background var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
+}
+
+.splitter:hover {
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(47, 99, 232, 0.045) 22%,
+    rgba(47, 99, 232, 0.045) 78%,
+    transparent
+  );
+}
+
+.splitter:hover::before,
+.splitter:focus-visible::before,
+.splitter.is-dragging::before {
+  height: 64px;
+  background: var(--accent-line);
+  box-shadow: 0 0 0 3px rgba(47, 99, 232, 0.08);
+}
+
+.splitter:focus-visible {
+  outline: none;
+}
+
+.app.is-left-collapsed .pane-left,
+.app.is-right-collapsed .pane-right {
+  width: 0;
+  opacity: 0;
+  border-width: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.app.is-left-collapsed .splitter-left,
+.app.is-right-collapsed .splitter-right {
+  flex-basis: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app.is-resizing .pane-left,
+.app.is-resizing .pane-right,
+.app.is-resizing .splitter {
+  transition: none;
+}
+
+.app:not(.is-layout-ready) .pane-left,
+.app:not(.is-layout-ready) .pane-right,
+.app:not(.is-layout-ready) .splitter {
+  transition: none;
+}
+
+body.is-resizing,
+body.is-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
 }
 
 .pane {
@@ -139,14 +317,18 @@ ul {
    ========================================================================== */
 
 .pane-left {
+  flex: 0 0 auto;
+  width: var(--left-pane-width);
   background: linear-gradient(180deg, #fffdf9 0%, #fbf8f0 100%);
+  transition: width 240ms var(--ease-out), opacity 180ms ease,
+    border-width 240ms var(--ease-out);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 18px 16px 14px;
+  padding: 18px 16px 14px 56px;
 }
 
 .brand-mark {
@@ -168,10 +350,12 @@ ul {
 
 .brand-text h1 {
   margin: 0;
+  overflow: hidden;
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .brand-text h1 span {
@@ -780,6 +964,9 @@ ul {
    ========================================================================== */
 
 .pane-center {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   background: var(--panel);
 }
 
@@ -799,6 +986,16 @@ ul {
   align-items: center;
   gap: 9px 14px;
   padding: 14px 20px 12px;
+  transition: padding-left 240ms var(--ease-out),
+    padding-right 240ms var(--ease-out);
+}
+
+.app.is-left-collapsed .editor-head {
+  padding-left: 68px;
+}
+
+.app.is-right-collapsed .editor-head {
+  padding-right: 68px;
 }
 
 .title-input {
@@ -1360,15 +1557,20 @@ ul {
    ========================================================================== */
 
 .pane-right {
+  flex: 0 0 auto;
+  width: var(--right-pane-width);
   background: linear-gradient(180deg, #fffdf9 0%, #f8f4ea 100%);
+  transition: width 240ms var(--ease-out), opacity 180ms ease,
+    border-width 240ms var(--ease-out);
 }
 
 .graph-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px 10px;
+  gap: 8px 12px;
+  padding: 16px 58px 10px 18px;
 }
 
 .graph-titles h2 {
@@ -1389,6 +1591,7 @@ ul {
   flex-direction: column;
   align-items: flex-end;
   gap: 7px;
+  margin-left: auto;
 }
 
 .depth-switch {
@@ -1754,10 +1957,6 @@ ul {
    ========================================================================== */
 
 @media (max-width: 1280px) {
-  .app {
-    grid-template-columns: 268px minmax(400px, 1fr) 372px;
-  }
-
   .format-hint {
     display: none;
   }
@@ -1765,8 +1964,6 @@ ul {
 
 @media (max-width: 1100px) {
   .app {
-    grid-template-columns: 244px minmax(380px, 1fr) 330px;
-    gap: 11px;
     padding: 11px;
   }
 
@@ -1783,7 +1980,7 @@ ul {
   }
 
   .graph-head {
-    padding: 14px 14px 8px;
+    padding: 14px 58px 8px 14px;
   }
 
   .legend {
@@ -1809,10 +2006,17 @@ ul {
   }
 
   .app {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: auto;
+    flex-direction: column;
+    gap: 14px;
     height: auto;
     min-height: 100dvh;
+  }
+
+  .pane-left,
+  .pane-center,
+  .pane-right {
+    flex: 0 0 auto;
+    width: 100%;
   }
 
   .pane-left {
@@ -1825,6 +2029,37 @@ ul {
 
   .pane-right {
     min-height: 520px;
+  }
+
+  .pane-toggle,
+  .splitter {
+    display: none;
+  }
+
+  .brand {
+    padding-left: 16px;
+  }
+
+  .graph-head {
+    padding: 14px 14px 8px;
+  }
+
+  .app.is-left-collapsed .editor-head {
+    padding-left: 16px;
+  }
+
+  .app.is-right-collapsed .editor-head {
+    padding-right: 16px;
+  }
+
+  .app.is-left-collapsed .pane-left,
+  .app.is-right-collapsed .pane-right {
+    display: flex;
+    width: 100%;
+    opacity: 1;
+    border-width: 1px;
+    box-shadow: var(--shadow-pane);
+    pointer-events: auto;
   }
 
   .folder-tree {

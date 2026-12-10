@@ -10,10 +10,25 @@
 </head>
 <body>
   <div class="app">
+    <button id="toggle-left-pane" type="button" class="pane-toggle pane-toggle-left" title="收起侧边栏" aria-label="收起侧边栏" aria-controls="pane-left" aria-expanded="true">
+      <svg class="pane-toggle-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <rect class="pane-icon-frame" x="1.75" y="2.75" width="12.5" height="10.5" rx="2.5"/>
+        <rect class="pane-icon-panel" x="3.25" y="4.25" width="3.5" height="7.5" rx="1.1"/>
+        <line class="pane-icon-divider" x1="7.5" y1="3.75" x2="7.5" y2="12.25"/>
+      </svg>
+    </button>
+    <button id="toggle-right-pane" type="button" class="pane-toggle pane-toggle-right" title="收起图谱" aria-label="收起图谱" aria-controls="pane-right" aria-expanded="true">
+      <svg class="pane-toggle-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <rect class="pane-icon-frame" x="1.75" y="2.75" width="12.5" height="10.5" rx="2.5"/>
+        <rect class="pane-icon-panel" x="9.25" y="4.25" width="3.5" height="7.5" rx="1.1"/>
+        <line class="pane-icon-divider" x1="8.5" y1="3.75" x2="8.5" y2="12.25"/>
+      </svg>
+    </button>
+
     <!-- ---------------------------------------------------------------- -->
     <!-- Left pane: vault, search, unresolved links                       -->
     <!-- ---------------------------------------------------------------- -->
-    <aside class="pane pane-left" aria-label="笔记库">
+    <aside id="pane-left" class="pane pane-left" aria-label="笔记库">
       <header class="brand">
         <div class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 48 48" role="img">
@@ -81,6 +96,8 @@
       </footer>
     </aside>
 
+    <div id="splitter-left" class="splitter splitter-left" role="separator" aria-orientation="vertical" aria-label="调整左侧栏宽度" aria-valuemin="210" aria-valuemax="420" aria-valuenow="286" tabindex="0"></div>
+
     <!-- ---------------------------------------------------------------- -->
     <!-- Center pane: MarkText-style editor and live preview               -->
     <!-- ---------------------------------------------------------------- -->
@@ -129,10 +146,12 @@
       </section>
     </main>
 
+    <div id="splitter-right" class="splitter splitter-right" role="separator" aria-orientation="vertical" aria-label="调整图谱栏宽度" aria-valuemin="240" aria-valuemax="520" aria-valuenow="380" tabindex="0"></div>
+
     <!-- ---------------------------------------------------------------- -->
     <!-- Right pane: Obsidian-style local graph                            -->
     <!-- ---------------------------------------------------------------- -->
-    <aside class="pane pane-right" aria-label="局部关系图谱">
+    <aside id="pane-right" class="pane pane-right" aria-label="局部关系图谱">
       <header class="graph-head">
         <div class="graph-titles">
           <h2>局部关系图谱</h2>

@@ -616,6 +616,173 @@ test "tag inside wikilink is not extracted separately" {
 // Integration
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Setext headings
+// ---------------------------------------------------------------------------
+
+///|
+test "setext heading renders h1 and h2" {
+  assert_eq(parse_markdown("Title\n=====").html, "<h1>Title</h1>")
+  assert_eq(parse_markdown("Title\n-----").html, "<h2>Title</h2>")
+  assert_eq(
+    render_commonmark("Title\n=====\n\nSubtitle\n-----"),
+    "<h1>Title</h1>\n<h2>Subtitle</h2>\n",
+  )
+}
+
+///|
+test "setext heading keeps soft line breaks and strips trailing space" {
+  assert_eq(
+    render_commonmark("Foo\nbar\n---   "),
+    "<h2>Foo\nbar</h2>\n",
+  )
+  assert_eq(render_commonmark("Foo  \n---"), "<h2>Foo</h2>\n")
+}
+
+///|
+test "setext underline does not consume a preceding thematic break" {
+  assert_eq(
+    render_commonmark("Foo\n***\nbar"),
+    "<p>Foo</p>\n<hr />\n<p>bar</p>\n",
+  )
+}
+
+///|
+test "link definition only setext candidate leaves the underline as text" {
+  assert_eq(
+    render_commonmark("[foo]: /url\n===\n[foo]"),
+    "<p>===\n<a href=\"/url\">foo</a></p>\n",
+  )
+}
+
+// ---------------------------------------------------------------------------
+// HTML blocks never leak wikilinks or tags
+// ---------------------------------------------------------------------------
+
+///|
+test "html block type 6 does not extract wikilinks or tags" {
+  let result = parse_markdown("<div>\n[[Fake]] #fake\n</div>")
+  assert_eq(result.links.length(), 0)
+  assert_eq(result.tags.length(), 0)
+  assert_true(result.html.contains("<div>"))
+  assert_false(result.html.contains("data-target=\"Fake\""))
+}
+
+///|
+test "html block ends at blank line and extraction resumes" {
+  let result = parse_markdown("<div>\n[[Fake]] #fake\n\n[[Real]] #real")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Real")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "real")
+  assert_false(result.html.contains("data-target=\"Fake\""))
+}
+
+///|
+test "html block type 1 script contents stay literal" {
+  let result = parse_markdown("<script>\n[[Fake]] #fake\n</script>\n\n[[Real]] #real")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Real")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "real")
+  assert_true(result.html.contains("<script>"))
+  assert_false(result.html.contains("data-target=\"Fake\""))
+}
+
+///|
+test "html block keeps raw html in commonmark output" {
+  assert_eq(
+    render_commonmark("<table>\n<tr><td>\n\nokay."),
+    "<table>\n<tr><td>\n<p>okay.</p>\n",
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Tight and loose lists
+// ---------------------------------------------------------------------------
+
+///|
+test "tight list omits paragraph wrappers" {
+  assert_eq(
+    render_commonmark("- a\n- b\n"),
+    "<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n",
+  )
+}
+
+///|
+test "loose list wraps item paragraphs" {
+  assert_eq(
+    render_commonmark("- a\n\n- b\n"),
+    "<ul>\n<li>\n<p>a</p>\n</li>\n<li>\n<p>b</p>\n</li>\n</ul>\n",
+  )
+}
+
+///|
+test "blank line inside one item loosens only its list" {
+  let markdown = "- a\n  - b\n\n    c\n- d"
+  assert_eq(
+    render_commonmark(markdown),
+    "<ul>\n<li>a\n<ul>\n<li>\n<p>b</p>\n<p>c</p>\n</li>\n</ul>\n</li>\n<li>d</li>\n</ul>\n",
+  )
+}
+
+///|
+test "blank line between an empty item and the next item stays in the list" {
+  assert_eq(
+    render_commonmark("* a\n*\n\n* c\n"),
+    "<ul>\n<li>\n<p>a</p>\n</li>\n<li></li>\n<li>\n<p>c</p>\n</li>\n</ul>\n",
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Link reference definitions
+// ---------------------------------------------------------------------------
+
+///|
+test "reference definition resolves an inline reference link" {
+  assert_eq(
+    render_commonmark("[foo]: /url \"title\"\n\n[foo]\n"),
+    "<p><a href=\"/url\" title=\"title\">foo</a></p>\n",
+  )
+}
+
+///|
+test "reference definition alone produces no output" {
+  assert_eq(render_commonmark("[foo]: /url\n"), "")
+}
+
+///|
+test "first reference definition wins" {
+  assert_eq(
+    render_commonmark("[foo]\n\n[foo]: first\n[foo]: second\n"),
+    "<p><a href=\"first\">foo</a></p>\n",
+  )
+}
+
+///|
+test "collapsed and full reference links resolve" {
+  assert_eq(
+    render_commonmark("[foo]: /url\n\n[foo][] [bar][foo]\n"),
+    "<p><a href=\"/url\">foo</a> <a href=\"/url\">bar</a></p>\n",
+  )
+}
+
+///|
+test "reference definition inside a block quote is document scoped" {
+  assert_eq(
+    render_commonmark("[foo]\n\n> [foo]: /url\n"),
+    "<p><a href=\"/url\">foo</a></p>\n<blockquote>\n</blockquote>\n",
+  )
+}
+
+///|
+test "reference labels fold unicode case and whitespace" {
+  assert_eq(
+    render_commonmark("[ΑΓΩ]: /φου\n\n[αγω]\n"),
+    "<p><a href=\"/%CF%86%CE%BF%CF%85\">αγω</a></p>\n",
+  )
+}
+
 ///|
 test "parses a mixed document end to end" {
   let markdown =

@@ -44,12 +44,15 @@ fn is_blank_text(text : String) -> Bool {
 /// Normalize line endings and NUL characters before block parsing.
 fn normalize_source(input : String) -> String {
   let sb = StringBuilder()
-  let n = input.length()
+  // Iterate Unicode characters, not UTF-16 code units, so astral characters
+  // survive the line-ending and NUL normalization pass.
+  let chars = input.to_array()
+  let n = chars.length()
   let mut i = 0
   while i < n {
-    let c = char_at(input, i)
+    let c = chars[i]
     if c == '\r' {
-      if i + 1 < n && char_at(input, i + 1) == '\n' {
+      if i + 1 < n && chars[i + 1] == '\n' {
         i += 2
       } else {
         i += 1
@@ -575,6 +578,22 @@ fn scan_tag_name(text : String, idx : Int32) -> Int32? {
 }
 
 ///|
+/// Whitespace inside a raw HTML tag may include line endings.
+fn skip_html_whitespace(text : String, from : Int32) -> Int32 {
+  let n = text.length()
+  let mut i = from
+  while i < n {
+    let c = char_at(text, i)
+    if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+      i += 1
+    } else {
+      break
+    }
+  }
+  i
+}
+
+///|
 fn scan_open_tag(text : String, idx : Int32) -> Int32? {
   let n = text.length()
   if idx >= n || char_at(text, idx) != '<' {
@@ -586,7 +605,9 @@ fn scan_open_tag(text : String, idx : Int32) -> Int32? {
   }
   let mut i = name_end
   while true {
-    i = skip_space_tabs(text, i)
+    let before_whitespace = i
+    i = skip_html_whitespace(text, i)
+    let had_whitespace = i > before_whitespace
     if i >= n {
       return None
     }
@@ -597,6 +618,11 @@ fn scan_open_tag(text : String, idx : Int32) -> Int32? {
     if c == '/' && i + 1 < n && char_at(text, i + 1) == '>' {
       return Some(i + 2)
     }
+    // Attributes must be separated from the tag name and from each other by
+    // whitespace; `<a href='x'title='y'>` is therefore not a raw tag.
+    if !had_whitespace {
+      return None
+    }
     let attr_start = is_ascii_letter(c) || c == '_' || c == ':'
     if !attr_start {
       return None
@@ -605,10 +631,10 @@ fn scan_open_tag(text : String, idx : Int32) -> Int32? {
     while i < n && is_attr_name_char(char_at(text, i)) {
       i += 1
     }
-    i = skip_space_tabs(text, i)
-    if i < n && char_at(text, i) == '=' {
-      i += 1
-      i = skip_space_tabs(text, i)
+    let equals_position = skip_html_whitespace(text, i)
+    if equals_position < n && char_at(text, equals_position) == '=' {
+      i = equals_position + 1
+      i = skip_html_whitespace(text, i)
       if i >= n {
         return None
       }
@@ -633,6 +659,8 @@ fn scan_open_tag(text : String, idx : Int32) -> Int32? {
           let v = char_at(text, i)
           if v == ' ' ||
             v == '\t' ||
+            v == '\n' ||
+            v == '\r' ||
             v == '"' ||
             v == '\'' ||
             v == '=' ||
@@ -662,7 +690,7 @@ fn scan_closing_tag(text : String, idx : Int32) -> Int32? {
     Some(end) => end
     None => return None
   }
-  let i = skip_space_tabs(text, name_end)
+  let i = skip_html_whitespace(text, name_end)
   if i < n && char_at(text, i) == '>' {
     Some(i + 1)
   } else {
@@ -866,8 +894,35 @@ fn fold_label(s : String) -> String {
   let n = s.length()
   let mut i = 0
   while i < n {
-    sb.write_char(fold_unicode_char(char_at(s, i)))
-    i += 1
+    let c = char_at(s, i)
+    let code = c.to_int()
+    if code == 0xDF || code == 0x1E9E {
+      // LATIN SMALL/CAPITAL LETTER SHARP S folds to the two-character "ss".
+      sb.write_string("ss")
+      i += 1
+    } else if code == 0x17F {
+      sb.write_char('s')
+      i += 1
+    } else if code == 0x212A {
+      sb.write_char('k')
+      i += 1
+    } else if code == 0x2126 {
+      sb.write_char('\u{3C9}')
+      i += 1
+    } else if code == 0x212B {
+      sb.write_char('\u{E5}')
+      i += 1
+    } else if code == 0x3C2 {
+      sb.write_char('\u{3C3}')
+      i += 1
+    } else if c.to_int() > 0xFFFF {
+      // `char_at` decoded a surrogate pair; copy both code units at once.
+      sb.write_string(s[i:i + 2].to_owned())
+      i += 2
+    } else {
+      sb.write_char(fold_unicode_char(c))
+      i += 1
+    }
   }
   sb.to_string()
 }
@@ -886,6 +941,15 @@ fn normalize_label(raw : String) -> String {
         pending_space = true
       }
       i += 1
+    } else if c.to_int() > 0xFFFF {
+      // `char_at` decoded a surrogate pair; copy both code units at once.
+      if pending_space {
+        sb.write_char(' ')
+        pending_space = false
+      }
+      sb.write_string(raw[i:i + 2].to_owned())
+      started = true
+      i += 2
     } else {
       if pending_space {
         sb.write_char(' ')
@@ -930,7 +994,7 @@ fn parse_destination(text : String, from : Int32) -> DestResult? {
         return None
       } else if c == '>' {
         return Some({
-          value: unescape_backslashes(text[from + 1:i].to_owned()),
+          value: decode_backslash_and_entities(text[from + 1:i].to_owned()),
           next: i + 1,
         })
       } else {
@@ -956,7 +1020,8 @@ fn parse_destination(text : String, from : Int32) -> DestResult? {
             return None
           }
           depth -= 1
-        } else if c.to_int() < 32 || c.to_int() == 127 {
+        } else if (c.to_int() < 32 && c.to_int() != 0) ||
+          c.to_int() == 127 {
           return None
         }
         i += 1
@@ -966,7 +1031,7 @@ fn parse_destination(text : String, from : Int32) -> DestResult? {
       return None
     }
     Some({
-      value: unescape_backslashes(text[from:i].to_owned()),
+      value: decode_backslash_and_entities(text[from:i].to_owned()),
       next: i,
     })
   }
@@ -995,7 +1060,7 @@ fn parse_title(text : String, from : Int32) -> TitleResult? {
     if c == '\\' && i + 1 < n {
       i += 2
     } else if c == closer {
-      let value = unescape_backslashes(text[from + 1:i].to_owned())
+      let value = decode_backslash_and_entities(text[from + 1:i].to_owned())
       let mut next = skip_space_tabs(text, i + 1)
       if next < n && char_at(text, next) != '\n' {
         return None
@@ -1076,9 +1141,12 @@ fn parse_ref_definition(text : String, pos : Int32) -> RefDefResult? {
       }
     }
   }
-  let label = normalize_label(
-    unescape_backslashes(text[pos + 1:label_end].to_owned()),
-  )
+  // Reference labels match on the raw text between the brackets: backslash
+  // escapes and entity references are not resolved before comparison.
+  let label = normalize_label(text[pos + 1:label_end].to_owned())
+  if label.length() == 0 {
+    return None
+  }
   if next >= 0 {
     Some({ label, destination: destination.value, title, next })
   } else {

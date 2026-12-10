@@ -1,7 +1,7 @@
 ///|
 /// First whitespace-delimited word of a fenced-code info string.
 fn info_first_word(info : String) -> String {
-  let text = unescape_backslashes(info)
+  let text = decode_backslash_and_entities(info)
   let n = text.length()
   let mut i = 0
   while i < n {

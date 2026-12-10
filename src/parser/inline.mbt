@@ -98,12 +98,13 @@ fn is_ascii_punctuation(c : Char) -> Bool {
 /// is removed; a backslash before anything else stays literal.
 fn unescape_backslashes(s : String) -> String {
   let sb = StringBuilder()
-  let n = s.length()
+  let chars = s.to_array()
+  let n = chars.length()
   let mut i = 0
   while i < n {
-    let c = char_at(s, i)
-    if c == '\\' && i + 1 < n && is_ascii_punctuation(char_at(s, i + 1)) {
-      sb.write_char(char_at(s, i + 1))
+    let c = chars[i]
+    if c == '\\' && i + 1 < n && is_ascii_punctuation(chars[i + 1]) {
+      sb.write_char(chars[i + 1])
       i += 2
     } else {
       sb.write_char(c)
@@ -136,10 +137,11 @@ fn write_escaped(sb : StringBuilder, c : Char) -> Unit {
 ///|
 fn escape_html(s : String) -> String {
   let sb = StringBuilder()
-  let n = s.length()
+  let chars = s.to_array()
+  let n = chars.length()
   let mut i = 0
   while i < n {
-    write_escaped(sb, char_at(s, i))
+    write_escaped(sb, chars[i])
     i += 1
   }
   sb.to_string()
@@ -148,10 +150,11 @@ fn escape_html(s : String) -> String {
 ///|
 fn escape_html_commonmark(s : String) -> String {
   let sb = StringBuilder()
-  let n = s.length()
+  let chars = s.to_array()
+  let n = chars.length()
   let mut i = 0
   while i < n {
-    write_escaped_mode(sb, char_at(s, i), true)
+    write_escaped_mode(sb, chars[i], true)
     i += 1
   }
   sb.to_string()
@@ -160,10 +163,11 @@ fn escape_html_commonmark(s : String) -> String {
 ///|
 fn escape_attr(s : String) -> String {
   let sb = StringBuilder()
-  let n = s.length()
+  let chars = s.to_array()
+  let n = chars.length()
   let mut i = 0
   while i < n {
-    let c = char_at(s, i)
+    let c = chars[i]
     if c == '"' {
       sb.write_string("&quot;")
     } else {
@@ -243,10 +247,11 @@ fn find_code_span_close(s : String, from : Int32, run_len : Int32) -> Int32? {
 fn normalize_code_span(raw : String) -> String {
   let converted = if raw.contains("\n") {
     let sb = StringBuilder()
-    let n_raw = raw.length()
+    let chars = raw.to_array()
+    let k_max = chars.length()
     let mut k = 0
-    while k < n_raw {
-      let c = char_at(raw, k)
+    while k < k_max {
+      let c = chars[k]
       if c == '\n' {
         sb.write_char(' ')
       } else {
@@ -648,8 +653,6 @@ fn uri_char_allowed(c : Char) -> Bool {
   c == '/' ||
   c == '?' ||
   c == '#' ||
-  c == '[' ||
-  c == ']' ||
   c == '@' ||
   c == '!' ||
   c == '$' ||
@@ -669,10 +672,11 @@ fn uri_char_allowed(c : Char) -> Bool {
 /// Percent-encode a link destination for an HTML `href` attribute.
 fn encode_uri(uri : String) -> String {
   let sb = StringBuilder()
-  let n = uri.length()
+  let chars = uri.to_array()
+  let n = chars.length()
   let mut i = 0
   while i < n {
-    let c = char_at(uri, i)
+    let c = chars[i]
     let code = c.to_int()
     if code <= 0x7F {
       if uri_char_allowed(c) {
@@ -715,7 +719,7 @@ fn render_inline(
 /// processing backslash escapes and hard breaks, and passing raw inline HTML
 /// through unchanged.
 fn render_inline_commonmark(text : String, refs : RefMap) -> String {
-  render_inline_mode(text, [], [], false, Some(refs), true)
+  render_cm_inlines(parse_cm_inline(text, refs))
 }
 
 ///|
@@ -788,6 +792,20 @@ fn render_inline_mode(
       }
     } else if commonmark && c == '<' {
       match parse_inline_html(text, i) {
+        Some(end) => {
+          sb.write_string(text[i:end].to_owned())
+          i = end
+        }
+        None => {
+          write_escaped_mode(sb, c, commonmark)
+          i += 1
+        }
+      }
+    } else if !commonmark && c == '<' {
+      // Raw inline HTML in the Obsidian-style renderer passes through
+      // untouched, so wikilinks or tags written inside a tag, comment, or
+      // processing instruction are never extracted as note metadata.
+      match cm_scan_inline_html(text, i) {
         Some(end) => {
           sb.write_string(text[i:end].to_owned())
           i = end
@@ -972,6 +990,11 @@ fn render_inline_mode(
           i += 1
         }
       }
+    } else if c.to_int() > 0xFFFF {
+      // `char_at` decodes a surrogate pair into one code point; advance past
+      // both UTF-16 code units so the low surrogate is not visited again.
+      write_escaped_mode(sb, c, commonmark)
+      i += 2
     } else {
       write_escaped_mode(sb, c, commonmark)
       i += 1

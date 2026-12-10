@@ -807,3 +807,79 @@ test "parses a mixed document end to end" {
   assert_eq(result.tags.length(), 1)
   assert_eq(result.tags[0], "moonbit")
 }
+
+// ---------------------------------------------------------------------------
+// CommonMark 0.31.2 inline rules
+// ---------------------------------------------------------------------------
+
+///|
+test "commonmark emphasis handles delimiter runs and flanking" {
+  assert_eq(
+    render_commonmark("***foo***\n"),
+    "<p><em><strong>foo</strong></em></p>\n",
+  )
+  assert_eq(
+    render_commonmark("foo***bar***baz\n"),
+    "<p>foo<em><strong>bar</strong></em>baz</p>\n",
+  )
+  assert_eq(render_commonmark("foo_bar_baz\n"), "<p>foo_bar_baz</p>\n")
+  assert_eq(
+    render_commonmark("*foo**bar*\n"),
+    "<p><em>foo**bar</em></p>\n",
+  )
+  // Rule of three uses the original run lengths even after a run has already
+  // closed an earlier span.
+  assert_eq(
+    render_commonmark("*a***b*\n"),
+    "<p><em>a</em>*<em>b</em></p>\n",
+  )
+}
+
+///|
+test "commonmark image alt text flattens nested inline markup" {
+  assert_eq(
+    render_commonmark("![*foo* bar](/url \"title\")\n"),
+    "<p><img src=\"/url\" alt=\"foo bar\" title=\"title\" /></p>\n",
+  )
+  assert_eq(
+    render_commonmark("![foo [bar](/inner)](/outer)\n"),
+    "<p><img src=\"/outer\" alt=\"foo bar\" /></p>\n",
+  )
+}
+
+///|
+test "commonmark autolinks render uri and email targets" {
+  assert_eq(
+    render_commonmark("<https://example.com?q=1&x=2>\n"),
+    "<p><a href=\"https://example.com?q=1&amp;x=2\">https://example.com?q=1&amp;x=2</a></p>\n",
+  )
+  assert_eq(
+    render_commonmark("<foo@bar.example.com>\n"),
+    "<p><a href=\"mailto:foo@bar.example.com\">foo@bar.example.com</a></p>\n",
+  )
+}
+
+///|
+test "commonmark decodes named and numeric character references" {
+  assert_eq(
+    render_commonmark("&amp; &copy; &NotEqualTilde; &bopf; &#35; &#0;\n"),
+    "<p>&amp; © ≂̸ 𝕓 # �</p>\n",
+  )
+  assert_eq(
+    render_commonmark("`&amp;`\n"),
+    "<p><code>&amp;amp;</code></p>\n",
+  )
+}
+
+///|
+test "inline raw html and multi-backtick code spans isolate extensions" {
+  let raw_html = parse_markdown(
+    "<!-- [[Nope]] #nope --> and <span data-x=\"[[Nope2]] #nope2\">ok</span>",
+  )
+  assert_eq(raw_html.links.length(), 0)
+  assert_eq(raw_html.tags.length(), 0)
+  let code = parse_markdown("``[[Nope]] #nope``")
+  assert_eq(code.links.length(), 0)
+  assert_eq(code.tags.length(), 0)
+  assert_true(code.html.contains("<code>[[Nope]] #nope</code>"))
+}

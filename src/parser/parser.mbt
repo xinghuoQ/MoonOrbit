@@ -27,7 +27,7 @@ pub fn parser_status() -> String {
 pub fn parse_markdown(input : String) -> ParseResult {
   let links : Array[WikiLink] = []
   let tags : Array[String] = []
-  let (blocks, _refs) = parse_document_blocks(input)
+  let (blocks, _refs) = parse_document_blocks(input, { gfm: true })
   let html = render_compat_blocks(blocks, links, tags)
   { html, links, tags }
 }
@@ -39,7 +39,7 @@ pub fn parse_markdown(input : String) -> ParseResult {
 /// `[[target]]` and `#tag` stay literal text. The result follows the
 /// CommonMark convention of terminating a non-empty document with a newline.
 pub fn render_commonmark(input : String) -> String {
-  let (blocks, refs) = parse_document_blocks(input)
+  let (blocks, refs) = parse_document_blocks(input, { gfm: false })
   let html = render_commonmark_blocks(blocks, refs)
   if html.length() > 0 {
     html + "\n"

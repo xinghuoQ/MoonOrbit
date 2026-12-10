@@ -111,6 +111,7 @@ fn render_commonmark_block(
     }
     ListBlock(info, items) => render_commonmark_list(info, items, refs)
     ListItemBlock(children) => render_commonmark_item(children, false, refs)
+    TableBlock(table) => render_commonmark_table(table, refs)
   }
 }
 
@@ -192,6 +193,60 @@ fn render_commonmark_item(
 // ---------------------------------------------------------------------------
 
 ///|
+/// A GFM task-list marker found at the start of a list item paragraph.
+priv struct TaskMarker {
+  checked : Bool
+  content : String
+}
+
+///|
+/// Recognize `[ ] `, `[x] `, or `[X] ` at the very start of inline text.
+/// The closing bracket must be followed by whitespace.
+fn parse_task_marker(text : String) -> TaskMarker? {
+  if text.length() < 4 {
+    return None
+  }
+  if char_at(text, 0) != '[' || char_at(text, 2) != ']' {
+    return None
+  }
+  let mark = char_at(text, 1)
+  let checked = if mark == 'x' || mark == 'X' {
+    true
+  } else if mark == ' ' {
+    false
+  } else {
+    return None
+  }
+  let separator = char_at(text, 3)
+  if separator != ' ' && separator != '\t' {
+    return None
+  }
+  Some({ checked, content: text[4:].to_owned() })
+}
+
+///|
+/// Return the task marker of a list item, if its first child is a paragraph
+/// that starts with a checkbox marker.
+fn list_item_task(children : Array[BlockNode]) -> TaskMarker? {
+  if children.length() == 0 {
+    return None
+  }
+  match children[0].block {
+    Paragraph(text) => parse_task_marker(compat_inline_text(text))
+    _ => None
+  }
+}
+
+///|
+fn task_checkbox_html(checked : Bool) -> String {
+  if checked {
+    "<input type=\"checkbox\" checked=\"\" disabled=\"\" /> "
+  } else {
+    "<input type=\"checkbox\" disabled=\"\" /> "
+  }
+}
+
+///|
 fn render_compat_blocks(
   nodes : Array[BlockNode],
   links : Array[WikiLink],
@@ -243,27 +298,66 @@ fn render_compat_block(
       }
     ListBlock(info, items) => {
       let wrapper = if info.ordered { "ol" } else { "ul" }
+      let mut contains_task = false
+      let mut t = 0
+      while t < items.length() {
+        match items[t].block {
+          ListItemBlock(children) =>
+            if list_item_task(children) is Some(_) {
+              contains_task = true
+            }
+          _ => ()
+        }
+        t += 1
+      }
+      let class_attr = if contains_task {
+        " class=\"contains-task-list\""
+      } else {
+        ""
+      }
       let sb = StringBuilder()
-      sb.write_string("<" + wrapper + ">")
+      sb.write_string("<" + wrapper + class_attr + ">")
       let mut i = 0
       while i < items.length() {
         match items[i].block {
-          ListItemBlock(children) => {
-            sb.write_string("<li>")
-            if children.length() == 1 {
-              match children[0].block {
-                Paragraph(text) =>
-                  sb.write_string(
-                    render_inline(compat_inline_text(text), links, tags, true),
-                  )
-                _ =>
-                  sb.write_string(render_compat_blocks(children, links, tags))
+          ListItemBlock(children) =>
+            match list_item_task(children) {
+              Some(task) => {
+                sb.write_string("<li class=\"task-list-item\">")
+                sb.write_string(task_checkbox_html(task.checked))
+                sb.write_string(render_inline(task.content, links, tags, true))
+                let mut c = 1
+                while c < children.length() {
+                  if c > 1 {
+                    sb.write_string("\n")
+                  }
+                  sb.write_string(render_compat_block(children[c], links, tags))
+                  c += 1
+                }
+                sb.write_string("</li>")
               }
-            } else if children.length() > 1 {
-              sb.write_string(render_compat_blocks(children, links, tags))
+              None => {
+                sb.write_string("<li>")
+                if children.length() == 1 {
+                  match children[0].block {
+                    Paragraph(text) =>
+                      sb.write_string(
+                        render_inline(
+                          compat_inline_text(text),
+                          links,
+                          tags,
+                          true,
+                        ),
+                      )
+                    _ =>
+                      sb.write_string(render_compat_blocks(children, links, tags))
+                  }
+                } else if children.length() > 1 {
+                  sb.write_string(render_compat_blocks(children, links, tags))
+                }
+                sb.write_string("</li>")
+              }
             }
-            sb.write_string("</li>")
-          }
           _ => ()
         }
         i += 1
@@ -273,6 +367,7 @@ fn render_compat_block(
     }
     ListItemBlock(children) =>
       "<li>" + render_compat_blocks(children, links, tags) + "</li>"
+    TableBlock(table) => render_compat_table(table, links, tags)
   }
 }
 

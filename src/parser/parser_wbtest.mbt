@@ -883,3 +883,178 @@ test "inline raw html and multi-backtick code spans isolate extensions" {
   assert_eq(code.tags.length(), 0)
   assert_true(code.html.contains("<code>[[Nope]] #nope</code>"))
 }
+
+// ---------------------------------------------------------------------------
+// GFM strikethrough
+// ---------------------------------------------------------------------------
+
+///|
+test "gfm strikethrough renders single and double tilde spans" {
+  assert_eq(parse_markdown("~~gone~~").html, "<p><del>gone</del></p>")
+  assert_eq(parse_markdown("~gone~").html, "<p><del>gone</del></p>")
+  assert_eq(
+    parse_markdown("**~~gone~~**").html,
+    "<p><strong><del>gone</del></strong></p>",
+  )
+}
+
+///|
+test "gfm strikethrough respects whitespace boundaries" {
+  assert_eq(parse_markdown("~~ spaced ~~").html, "<p>~~ spaced ~~</p>")
+}
+
+///|
+test "gfm strikethrough does not parse inside code spans or raw html" {
+  let code = parse_markdown("`~~not del~~`")
+  assert_eq(code.html, "<p><code>~~not del~~</code></p>")
+  let raw = parse_markdown(
+    "before <span data-x=\"~~not del~~\">ok</span> after",
+  )
+  assert_false(raw.html.contains("<del>"))
+}
+
+///|
+test "gfm strikethrough links and tags are extracted" {
+  let result = parse_markdown("~~[[Link]] #tag~~")
+  assert_eq(
+    result.html,
+    "<p><del><a class=\"wiki-link\" data-target=\"Link\" href=\"#note/Link\">Link</a> #tag</del></p>",
+  )
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Link")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "tag")
+}
+
+// ---------------------------------------------------------------------------
+// GFM task lists
+// ---------------------------------------------------------------------------
+
+///|
+test "gfm task list renders unchecked and checked checkboxes" {
+  assert_eq(
+    parse_markdown("- [ ] todo").html,
+    "<ul class=\"contains-task-list\"><li class=\"task-list-item\"><input type=\"checkbox\" disabled=\"\" /> todo</li></ul>",
+  )
+  assert_eq(
+    parse_markdown("- [x] done").html,
+    "<ul class=\"contains-task-list\"><li class=\"task-list-item\"><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li></ul>",
+  )
+  assert_eq(
+    parse_markdown("1. [X] done").html,
+    "<ol class=\"contains-task-list\"><li class=\"task-list-item\"><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li></ol>",
+  )
+}
+
+///|
+test "gfm task list requires whitespace after the bracket" {
+  assert_eq(parse_markdown("- [x]done").html, "<ul><li>[x]done</li></ul>")
+  assert_eq(parse_markdown("[ ] not a list").html, "<p>[ ] not a list</p>")
+}
+
+///|
+test "gfm task list extracts links and tags" {
+  let result = parse_markdown("- [ ] [[Task]] #todo")
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Task")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "todo")
+  assert_true(result.html.contains("<input type=\"checkbox\" disabled=\"\" /> "))
+  assert_true(result.html.contains("data-target=\"Task\""))
+}
+
+///|
+test "gfm task marker inside code is not a task item" {
+  let markdown = "- ```\n  [ ] [[Fake]] #fake\n  ```"
+  let result = parse_markdown(markdown)
+  assert_eq(result.links.length(), 0)
+  assert_eq(result.tags.length(), 0)
+  assert_false(result.html.contains("checkbox"))
+  assert_eq(
+    parse_markdown("- `[ ]` literal").html,
+    "<ul><li><code>[ ]</code> literal</li></ul>",
+  )
+}
+
+// ---------------------------------------------------------------------------
+// GFM tables
+// ---------------------------------------------------------------------------
+
+///|
+test "gfm table renders alignment from the delimiter row" {
+  let markdown =
+    "| Left | Center | Right | Plain |\n" +
+    "| :--- | :----: | ----: | ----- |\n" +
+    "| a | b | c | d |"
+  assert_eq(
+    parse_markdown(markdown).html,
+    "<table><thead><tr>" +
+    "<th align=\"left\">Left</th>" +
+    "<th align=\"center\">Center</th>" +
+    "<th align=\"right\">Right</th>" +
+    "<th>Plain</th>" +
+    "</tr></thead><tbody>" +
+    "<tr><td align=\"left\">a</td>" +
+    "<td align=\"center\">b</td>" +
+    "<td align=\"right\">c</td>" +
+    "<td>d</td></tr>" +
+    "</tbody></table>",
+  )
+}
+
+///|
+test "gfm table supports escaped pipes and cell inline formatting" {
+  let markdown =
+    "| A | B | C |\n" +
+    "| --- | --- | --- |\n" +
+    "| a \\| b | **bold** and ~~gone~~ | [x](https://example.com) |"
+  assert_eq(
+    parse_markdown(markdown).html,
+    "<table><thead><tr><th>A</th><th>B</th><th>C</th></tr></thead><tbody>" +
+    "<tr><td>a | b</td>" +
+    "<td><strong>bold</strong> and <del>gone</del></td>" +
+    "<td><a href=\"https://example.com\">x</a></td></tr>" +
+    "</tbody></table>",
+  )
+}
+
+///|
+test "gfm table isolates code spans and extracts cell links and tags" {
+  let markdown =
+    "| Code | Note |\n" +
+    "| --- | --- |\n" +
+    "| `[[Fake]] #fake|x` | [[Real]] #real |"
+  let result = parse_markdown(markdown)
+  assert_eq(result.links.length(), 1)
+  assert_eq(result.links[0].target, "Real")
+  assert_eq(result.tags.length(), 1)
+  assert_eq(result.tags[0], "real")
+  assert_true(result.html.contains("<code>[[Fake]] #fake|x</code>"))
+  assert_false(result.html.contains("data-target=\"Fake\""))
+  assert_true(result.html.contains("data-target=\"Real\""))
+}
+
+///|
+test "gfm table requires a matching delimiter row" {
+  let result = parse_markdown("| a | b |\n| --- |")
+  assert_false(result.html.contains("<table>"))
+  assert_true(result.html.contains("| a | b |"))
+}
+
+///|
+test "render_commonmark stays free of gfm extensions" {
+  let markdown =
+    "~~gone~~\n\n" +
+    "| a | b |\n" +
+    "| --- | --- |\n" +
+    "| c | d |\n\n" +
+    "- [ ] task"
+  let html = render_commonmark(markdown)
+  assert_eq(
+    html,
+    "<p>~~gone~~</p>\n<p>| a | b |\n| --- | --- |\n| c | d |</p>\n<ul>\n<li>[ ] task</li>\n</ul>\n",
+  )
+  assert_false(html.contains("<table>"))
+  assert_false(html.contains("<del>"))
+  assert_false(html.contains("checkbox"))
+}

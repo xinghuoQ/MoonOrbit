@@ -14,6 +14,36 @@ priv enum Block {
   BlockQuote(Array[BlockNode])
   ListBlock(ListInfo, Array[BlockNode])
   ListItemBlock(Array[BlockNode])
+  TableBlock(TableData)
+}
+
+///|
+/// Column alignment read from a GFM table delimiter row.
+priv enum TableAlign {
+  TableAlignNone
+  TableAlignLeft
+  TableAlignCenter
+  TableAlignRight
+}
+
+///|
+/// A GFM pipe table: header cells, per-column alignment, and normalized body
+/// rows. Cell strings are raw inline Markdown, parsed by the active renderer so
+/// code spans and wikilinks keep their normal isolation rules.
+priv struct TableData {
+  header : Array[String]
+  alignments : Array[TableAlign]
+  rows : Array[Array[String]]
+}
+
+///|
+/// Parser feature switches.
+///
+/// `render_commonmark` passes GFM disabled so the CommonMark 0.31.2 output
+/// never sees tables or task-list semantics. `parse_markdown` enables GFM and
+/// the MoonOrbit wikilink/tag extensions.
+priv struct ParseOptions {
+  gfm : Bool
 }
 
 ///|

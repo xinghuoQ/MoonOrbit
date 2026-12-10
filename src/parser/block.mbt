@@ -1553,6 +1553,7 @@ fn parse_block_quote(
   lines : Array[SLine],
   start : Int32,
   refs : RefMap,
+  options : ParseOptions,
 ) -> (BlockNode, Int32) {
   let n = lines.length()
   let inner : Array[SLine] = []
@@ -1586,7 +1587,7 @@ fn parse_block_quote(
       }
     }
   }
-  let (children, _) = parse_blocks(inner, refs)
+  let (children, _) = parse_blocks(inner, refs, options)
   let end_line = if j > start {
     lines[j - 1].line_no
   } else {
@@ -1722,6 +1723,7 @@ fn parse_list(
   start : Int32,
   first_marker : ListMarker,
   refs : RefMap,
+  options : ParseOptions,
 ) -> (BlockNode, Int32) {
   let n = lines.length()
   let items : Array[BlockNode] = []
@@ -1748,7 +1750,7 @@ fn parse_list(
       break
     }
     let collected = collect_list_item(lines, j, marker)
-    let (children, item_blank) = parse_blocks(collected.lines, refs)
+    let (children, item_blank) = parse_blocks(collected.lines, refs, options)
     if item_blank {
       has_internal_blank = true
     }
@@ -1783,6 +1785,7 @@ fn parse_list(
 fn parse_blocks(
   lines : Array[SLine],
   refs : RefMap,
+  options : ParseOptions,
 ) -> (Array[BlockNode], Bool) {
   let blocks : Array[BlockNode] = []
   let n = lines.length()
@@ -1831,12 +1834,19 @@ fn parse_blocks(
         blocks.push(node)
         i = next
       } else if !line.lazy_continuation && (strip_quote_marker(line) is Some(_)) {
-        let (node, next) = parse_block_quote(lines, i, refs)
+        let (node, next) = parse_block_quote(lines, i, refs, options)
         blocks.push(node)
         i = next
       } else if !line.lazy_continuation && (parse_list_marker(line) is Some(_)) {
         let marker = parse_list_marker(line).unwrap()
-        let (node, next) = parse_list(lines, i, marker, refs)
+        let (node, next) = parse_list(lines, i, marker, refs, options)
+        blocks.push(node)
+        i = next
+      } else if options.gfm &&
+        !line.lazy_continuation &&
+        (table_start(lines, i) is Some(_)) {
+        let table = table_start(lines, i).unwrap()
+        let (node, next) = parse_table(lines, i, table)
         blocks.push(node)
         i = next
       } else {
@@ -1855,7 +1865,10 @@ fn parse_blocks(
 
 ///|
 /// Preprocess the source and build its block tree.
-fn parse_document_blocks(input : String) -> (Array[BlockNode], RefMap) {
+fn parse_document_blocks(
+  input : String,
+  options : ParseOptions,
+) -> (Array[BlockNode], RefMap) {
   let normalized = normalize_source(input)
   let raw_lines = split_source_lines(normalized)
   let lines : Array[SLine] = []
@@ -1865,6 +1878,6 @@ fn parse_document_blocks(input : String) -> (Array[BlockNode], RefMap) {
     i += 1
   }
   let refs = RefMap::new()
-  let (blocks, _) = parse_blocks(lines, refs)
+  let (blocks, _) = parse_blocks(lines, refs, options)
   (blocks, refs)
 }

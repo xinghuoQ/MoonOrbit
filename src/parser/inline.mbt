@@ -358,6 +358,65 @@ fn is_word_char(c : Char) -> Bool {
 }
 
 ///|
+fn tilde_run_len(text : String, start : Int32) -> Int32 {
+  let n = text.length()
+  let mut count = 0
+  let mut i = start
+  while i < n && char_at(text, i) == '~' {
+    count += 1
+    i += 1
+  }
+  count
+}
+
+///|
+/// Find the closing tilde run for GFM strikethrough.
+///
+/// The closing run must match the opening length and must not be preceded by
+/// whitespace. Code spans, wikilinks, raw inline HTML, and backslash-escaped
+/// tildes are skipped so a marker inside them cannot close the span.
+fn find_del_close(text : String, from : Int32, run : Int32) -> Int32? {
+  let n = text.length()
+  let mut i = from
+  while i < n {
+    let c = char_at(text, i)
+    if c == '\\' && i + 1 < n {
+      let next = char_at(text, i + 1)
+      if next == '\\' || next == '~' {
+        i += 2
+      } else {
+        i += 1
+      }
+    } else if c == '`' {
+      let span = backtick_run_len(text, i)
+      match find_code_span_close(text, i + span, span) {
+        Some(close) => i = close + span
+        None => i += span
+      }
+    } else if c == '[' && i + 1 < n && char_at(text, i + 1) == '[' {
+      match find_wiki_close(text, i + 2) {
+        Some(close) => i = close + 2
+        None => i += 1
+      }
+    } else if c == '<' {
+      match cm_scan_inline_html(text, i) {
+        Some(end) => i = end
+        None => i += 1
+      }
+    } else if c == '~' {
+      let candidate = tilde_run_len(text, i)
+      if candidate == run && i > from && !is_space_char(char_at(text, i - 1)) {
+        return Some(i)
+      }
+      i += candidate
+    } else {
+      i += 1
+    }
+  }
+  None
+}
+
+///|
 fn underscore_run_len(text : String, start : Int32) -> Int32 {
   let n = text.length()
   let mut count = 0
@@ -966,6 +1025,36 @@ fn render_inline_mode(
               write_escaped_mode(sb, c, commonmark)
               i += 1
             }
+          None => {
+            write_escaped_mode(sb, c, commonmark)
+            i += 1
+          }
+        }
+      } else {
+        write_escaped_mode(sb, c, commonmark)
+        i += 1
+      }
+    } else if enable_extensions && !commonmark && c == '~' {
+      let run = tilde_run_len(text, i)
+      let delimiter = if run >= 2 { 2 } else { 1 }
+      let content_start = i + delimiter
+      if content_start < n && !is_space_char(char_at(text, content_start)) {
+        match find_del_close(text, content_start, delimiter) {
+          Some(close) => {
+            sb.write_string("<del>")
+            sb.write_string(
+              render_inline_mode(
+                text[content_start:close].to_owned(),
+                links,
+                tags,
+                enable_extensions,
+                refs,
+                commonmark,
+              ),
+            )
+            sb.write_string("</del>")
+            i = close + delimiter
+          }
           None => {
             write_escaped_mode(sb, c, commonmark)
             i += 1

@@ -9,3 +9,7 @@ target/
 web/bridge.js
 
 .spec-cache/
+
+# Other build outputs and runtime logs.
+*.wasm
+*.log

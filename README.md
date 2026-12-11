@@ -4,7 +4,7 @@
 
 **A dual-link Markdown editor and local graph engine written in MoonBit.**
 
-`MoonBit` · `CommonMark 0.31.2 · 652 / 652（100%）` · `251 unit tests` · `MIT License` · `Zero npm dependencies`
+`MoonBit` · `CommonMark 0.31.2 · 652 / 652（100%）` · `251 unit tests` · `0BSD License` · `Zero npm dependencies`
 
 ---
 
@@ -31,7 +31,7 @@ MoonOrbit is a local-first, zero-dependency three-pane Markdown workspace. Markd
 | 能力 | 当前实现 |
 | --- | --- |
 | **CommonMark 0.31.2** | MoonBit 编写的**两阶段解析器**（块级结构 → 行内语法），通过官方 CommonMark 0.31.2 spec 全部 **652 / 652（100%）** 用例，覆盖 Tabs、转义、HTML 实体、主题分隔线、ATX/Setext 标题、缩进/围栏代码块、HTML 块、链接引用定义、引用块、列表、行内代码、强调、链接、图片、自动链接、原始 HTML、硬/软换行等 26 个章节 |
-| **GFM 常用扩展** | 删除线（`~~文本~~`，兼容单波浪号 `~文本~`）、任务列表（`- [ ]` / `- [x]` / `- [X]`，支持无序与有序列表）、基础管道表格（`:---` / `:---:` / `---:` 对齐、`\|` 转义、单元格内行内语法与代码隔离） |
+| **GFM 常用扩展** | 删除线（`~~文本~~`，兼容单波浪号 `~文本~`）、任务列表（`[ ]` / `[x]` / `[X]`，支持无序与有序列表）、基础管道表格（`:---` / `:---:` / `---:` 对齐、`\|` 转义、单元格内行内语法与代码隔离） |
 | **双链** | `[[目标笔记]]`、`[[目标笔记\|显示别名]]`，预览中可直接点击跳转或创建 |
 | **标签** | `#moonbit`、`#工作/计划` 等，展示在笔记列表与图谱节点数据中；`C#`、`foo#bar` 不会被误判 |
 | **知识图谱提取** | 从正文提取双链与标签，构建出链、反向链接、未创建（幽灵）节点与 1 / 2 跳局部子图 |
@@ -163,7 +163,7 @@ python -m http.server 8080 --directory web
 | `inline_commonmark.mbt` | CommonMark 行内构造：链接、图片、自动链接、行内 HTML、代码段、硬/软换行等 |
 | `inline_emphasis.mbt` | 强调分隔符 run 的长度配对与左右侧翼（flanking）规则 |
 | `entities.mbt` | HTML5 命名字符实体表与数字字符引用解码；表数据基于 WHATWG HTML Standard `entities.json` 公开清单生成，采用排序数组 + 二分查找 |
-| `render.mbt` | 纯 CommonMark 0.31.2 HTML 渲染器，供官方 spec 校验使用 |
+| `render.mbt` | 纯 CommonMark 0.31.2 HTML 渲染器（供官方 spec 校验），同时承担 `parse_markdown` 的 GFM / 双链块级渲染 |
 | `parser.mbt` | 两个公开入口：`parse_markdown`（GFM + 双链 / 标签）与 `render_commonmark`（关闭扩展，纯规范行为） |
 
 ### `src/graph`、`src/layout`、`src/bridge`
@@ -258,7 +258,7 @@ moon test                # Total tests: 251, passed: 251, failed: 0.
 ### 1. 克隆并构建 · Clone and build
 
 ```bash
-git clone <repo-url> MoonOrbit
+git clone https://github.com/xinghuoQ/MoonOrbit.git
 cd MoonOrbit
 ```
 
@@ -297,7 +297,7 @@ MoonOrbit/
 ├── moon.mod                     # MoonBit module manifest (version 1.0.0)
 ├── PRD.md                       # product requirements
 ├── README.md                    # this document
-├── LICENSE                      # MIT
+├── LICENSE                      # 0BSD
 ├── cmd/main/                    # tiny CLI smoke entry
 ├── src/
 │   ├── parser/                  # two-phase CommonMark + GFM + wikilinks/tags
@@ -308,7 +308,7 @@ MoonOrbit/
 │   │   ├── inline_commonmark.mbt# CommonMark inline constructs
 │   │   ├── inline_emphasis.mbt  # emphasis delimiter resolution
 │   │   ├── entities.mbt         # HTML5 named/numeric character references
-│   │   ├── render.mbt           # pure CommonMark 0.31.2 renderer
+│   │   ├── render.mbt           # CommonMark spec + GFM/wikilink rendering
 │   │   └── parser.mbt           # parse_markdown / render_commonmark
 │   ├── graph/                   # NoteStore, backlinks, local BFS
 │   ├── layout/                  # deterministic 2D orbital layout
@@ -372,6 +372,8 @@ MoonOrbit/
 
 ## 路线图 · Roadmap
 
+### v1.0.0 已完成
+
 - [x] CommonMark 0.31.2 完整兼容（官方 spec 652 / 652），并接入本地规范测试脚本
 - [x] GFM 常用扩展：删除线、任务列表、基础管道表格
 - [x] 双链、标签、反向链接、未创建链接与 1 / 2 跳局部图谱
@@ -379,18 +381,21 @@ MoonOrbit/
 - [x] 标签筛选胶囊栏
 - [x] 左右栏拖拽调宽、一键折叠与布局记忆
 - [x] 图谱节点自由拖拽
-- [ ] 脚注与更多 GFM / Obsidian 扩展语法
-- [ ] 全文搜索高亮
-- [ ] 节点固定与整库图谱
-- [ ] WebAssembly 目标与性能对比
+
+### 后续演进方向（v1.1+）
+
+- 脚注与更多 GFM / Obsidian 扩展语法
+- 全文搜索高亮
+- 节点固定与整库图谱
+- WebAssembly 目标与性能对比
 
 ---
 
 ## 开源协议 · License
 
-本项目采用 **MIT License** 发布。你可以自由使用、复制、修改、合并、发布、分发、再许可和销售本软件，但需在副本中保留版权声明与许可声明。软件按“原样”提供，不附带任何明示或默示担保。完整文本见 [LICENSE](./LICENSE)。
+本项目采用 **0BSD（BSD Zero Clause License）** 发布。这是 OSI 认证的最宽松开源协议之一：允许任意使用、复制、修改、商用与分发，且**免除保留版权声明与许可声明的义务**。软件按“原样”提供，不附带任何明示或默示担保。完整文本见 [LICENSE](./LICENSE)。
 
-Released under the **MIT License**. See [LICENSE](./LICENSE) for the full text.
+Released under the **0BSD License (BSD Zero Clause License)**: free to use, modify, distribute and sell, with no obligation to retain copyright or license notices. See [LICENSE](./LICENSE) for the full text.
 
 ---
 

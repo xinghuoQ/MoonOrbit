@@ -51,6 +51,7 @@ pub fn NoteStore::list_tags(Self) -> Array[String]
 pub fn NoteStore::new() -> Self
 pub fn NoteStore::notes_in_folder(Self, String) -> Array[Note]
 pub fn NoteStore::remove_note(Self, String) -> Bool
+pub fn NoteStore::resolve_target(Self, String) -> String?
 pub fn NoteStore::search_notes(Self, String) -> Array[Note]
 pub fn NoteStore::set_note_folder(Self, String, String) -> Bool
 pub fn NoteStore::upsert_note(Self, Note) -> Unit

@@ -269,17 +269,13 @@ fn table_align_attr(alignment : TableAlign) -> String {
 ///|
 /// Render a table for the Obsidian-style renderer, extracting wikilinks and
 /// tags from cell inline text.
-fn render_compat_table(
-  table : TableData,
-  links : Array[WikiLink],
-  tags : Array[String],
-) -> String {
+fn render_compat_table(table : TableData, ctx : EditorContext) -> String {
   let sb = StringBuilder()
   sb.write_string("<table><thead><tr>")
   let mut c = 0
   while c < table.header.length() {
     sb.write_string("<th" + table_align_attr(table.alignments[c]) + ">")
-    sb.write_string(render_inline(table.header[c], links, tags, true))
+    sb.write_string(render_inline(table.header[c], ctx, true))
     sb.write_string("</th>")
     c += 1
   }
@@ -291,7 +287,7 @@ fn render_compat_table(
     let mut c = 0
     while c < row.length() {
       sb.write_string("<td" + table_align_attr(table.alignments[c]) + ">")
-      sb.write_string(render_inline(row[c], links, tags, true))
+      sb.write_string(render_inline(row[c], ctx, true))
       sb.write_string("</td>")
       c += 1
     }

@@ -15,6 +15,7 @@ pub struct ParseResult {
   html : String
   links : Array[WikiLink]
   tags : Array[String]
+  aliases : Array[String]
 }
 
 pub struct WikiLink {

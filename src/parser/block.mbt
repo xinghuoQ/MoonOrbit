@@ -1484,6 +1484,7 @@ fn parse_paragraph(
   lines : Array[SLine],
   start : Int32,
   refs : RefMap,
+  options : ParseOptions,
 ) -> (Array[BlockNode], Int32) {
   let n = lines.length()
   let content : Array[String] = []
@@ -1504,7 +1505,8 @@ fn parse_paragraph(
           }
           None => ()
         }
-        if interrupts_paragraph(line) {
+        if interrupts_paragraph(line) ||
+          (options.footnotes && footnote_definition(line) is Some(_)) {
           break
         }
       }
@@ -1587,7 +1589,9 @@ fn parse_block_quote(
       }
     }
   }
-  let (children, _) = parse_blocks(inner, refs, options)
+  let header = if options.callouts { callout_header(inner[0]) } else { None }
+  let body = if header is Some(_) { inner[1:].to_owned() } else { inner }
+  let (children, _) = parse_blocks(body, refs, options)
   let end_line = if j > start {
     lines[j - 1].line_no
   } else {
@@ -1595,7 +1599,10 @@ fn parse_block_quote(
   }
   (
     {
-      block: BlockQuote(children),
+      block: match header {
+        Some(h) => Callout(h, children)
+        None => BlockQuote(children)
+      },
       start_line: lines[start].line_no,
       end_line,
     },
@@ -1842,6 +1849,10 @@ fn parse_blocks(
         let (node, next) = parse_list(lines, i, marker, refs, options)
         blocks.push(node)
         i = next
+      } else if options.footnotes &&
+        !line.lazy_continuation &&
+        footnote_definition(line) is Some(_) {
+        i = collect_footnote(lines, i, refs)
       } else if options.gfm &&
         !line.lazy_continuation &&
         (table_start(lines, i) is Some(_)) {
@@ -1850,7 +1861,7 @@ fn parse_blocks(
         blocks.push(node)
         i = next
       } else {
-        let (nodes, next) = parse_paragraph(lines, i, refs)
+        let (nodes, next) = parse_paragraph(lines, i, refs, options)
         let mut k = 0
         while k < nodes.length() {
           blocks.push(nodes[k])
@@ -1868,16 +1879,17 @@ fn parse_blocks(
 fn parse_document_blocks(
   input : String,
   options : ParseOptions,
-) -> (Array[BlockNode], RefMap) {
+) -> (Array[BlockNode], RefMap, Metadata) {
   let normalized = normalize_source(input)
   let raw_lines = split_source_lines(normalized)
   let lines : Array[SLine] = []
-  let mut i = 0
+  let meta = read_metadata(raw_lines, options.frontmatter)
+  let mut i = meta.end_line
   while i < raw_lines.length() {
     lines.push(make_line(raw_lines[i], 0, i))
     i += 1
   }
   let refs = RefMap::new()
   let (blocks, _) = parse_blocks(lines, refs, options)
-  (blocks, refs)
+  (blocks, refs, meta)
 }

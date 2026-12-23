@@ -762,15 +762,14 @@ fn encode_uri(uri : String) -> String {
 }
 
 ///|
-/// Render inline Markdown with the original Stage 1 rules (no reference
-/// links, no raw inline HTML, no hard-break handling).
+/// Each editor inline block starts outside any preceding raw HTML element.
 fn render_inline(
   text : String,
-  links : Array[WikiLink],
-  tags : Array[String],
+  ctx : EditorContext,
   enable_extensions : Bool,
 ) -> String {
-  render_inline_mode(text, links, tags, enable_extensions, None, false)
+  ctx.html_tags.clear()
+  render_inline_mode(text, ctx, enable_extensions, None, false)
 }
 
 ///|
@@ -784,8 +783,7 @@ fn render_inline_commonmark(text : String, refs : RefMap) -> String {
 ///|
 fn render_inline_mode(
   text : String,
-  links : Array[WikiLink],
-  tags : Array[String],
+  ctx : EditorContext,
   enable_extensions : Bool,
   refs : RefMap?,
   commonmark : Bool,
@@ -866,6 +864,7 @@ fn render_inline_mode(
       // processing instruction are never extracted as note metadata.
       match cm_scan_inline_html(text, i) {
         Some(end) => {
+          track_html_element(ctx, text, i, end)
           sb.write_string(text[i:end].to_owned())
           i = end
         }
@@ -874,10 +873,25 @@ fn render_inline_mode(
           i += 1
         }
       }
+    } else if enable_extensions &&
+      c == '[' &&
+      char_at(text, i + 1) == '^' &&
+      ctx.html_tags.is_empty() &&
+      !ctx.definitions.is_empty() {
+      match footnote_label(text, i) {
+        Some((label, next)) if ctx.definitions.contains(label) => {
+          sb.write_string(render_footnote_ref(ctx, label))
+          i = next
+        }
+        _ => {
+          sb.write_char(c)
+          i += 1
+        }
+      }
     } else if enable_extensions && c == '[' && char_at(text, i + 1) == '[' {
       match parse_wiki_link(text, i) {
         Some((target, alias_opt, next)) => {
-          record_link(links, target, alias_opt)
+          record_link(ctx.links, target, alias_opt)
           sb.write_string(wiki_link_html(target, alias_opt))
           i = next
         }
@@ -894,14 +908,7 @@ fn render_inline_mode(
           sb.write_string(escape_attr(href))
           sb.write_string("\">")
           sb.write_string(
-            render_inline_mode(
-              label,
-              links,
-              tags,
-              enable_extensions,
-              refs,
-              commonmark,
-            ),
+            render_inline_mode(label, ctx, enable_extensions, refs, commonmark),
           )
           sb.write_string("</a>")
           i = next
@@ -928,12 +935,7 @@ fn render_inline_mode(
               sb.write_string(">")
               sb.write_string(
                 render_inline_mode(
-                  label,
-                  links,
-                  tags,
-                  enable_extensions,
-                  refs,
-                  commonmark,
+                  label, ctx, enable_extensions, refs, commonmark,
                 ),
               )
               sb.write_string("</a>")
@@ -942,9 +944,9 @@ fn render_inline_mode(
             None => {
               write_escaped(sb, c)
               i += 1
+        }
             }
           }
-        }
       }
     } else if c == '*' && char_at(text, i + 1) == '*' {
       match find_bold_close(text, i + 2, enable_extensions) {
@@ -954,8 +956,7 @@ fn render_inline_mode(
             sb.write_string(
               render_inline_mode(
                 text[i + 2:close].to_owned(),
-                links,
-                tags,
+                ctx,
                 enable_extensions,
                 refs,
                 commonmark,
@@ -966,8 +967,8 @@ fn render_inline_mode(
           } else {
             write_escaped_mode(sb, c, commonmark)
             i += 1
-          }
         }
+          }
         None => {
           write_escaped_mode(sb, c, commonmark)
           i += 1
@@ -981,8 +982,7 @@ fn render_inline_mode(
             sb.write_string(
               render_inline_mode(
                 text[i + 1:close].to_owned(),
-                links,
-                tags,
+                ctx,
                 enable_extensions,
                 refs,
                 commonmark,
@@ -1012,8 +1012,7 @@ fn render_inline_mode(
               sb.write_string(
                 render_inline_mode(
                   text[i + use_run:close].to_owned(),
-                  links,
-                  tags,
+                  ctx,
                   enable_extensions,
                   refs,
                   commonmark,
@@ -1045,8 +1044,7 @@ fn render_inline_mode(
             sb.write_string(
               render_inline_mode(
                 text[content_start:close].to_owned(),
-                links,
-                tags,
+                ctx,
                 enable_extensions,
                 refs,
                 commonmark,
@@ -1069,8 +1067,8 @@ fn render_inline_mode(
         Some((tag, next)) => {
           sb.write_char('#')
           sb.write_string(escape_html(tag))
-          if !contains_tag(tags, tag) {
-            tags.push(tag)
+          if !contains_tag(ctx.tags, tag) {
+            ctx.tags.push(tag)
           }
           i = next
         }

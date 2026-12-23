@@ -3,11 +3,12 @@
 ///
 /// `html` is the rendered HTML, `links` holds wikilinks in document order
 /// (deduplicated by target + alias), and `tags` holds tags in document order
-/// (deduplicated).
+/// (deduplicated). Metadata supplies aliases and contributes tags before the body.
 pub struct ParseResult {
   html : String
   links : Array[WikiLink]
   tags : Array[String]
+  aliases : Array[String]
 }
 
 ///|
@@ -25,11 +26,17 @@ pub fn parser_status() -> String {
 /// paragraph text) while wikilink and tag collection continues to happen only
 /// from inline text, never from code or HTML blocks.
 pub fn parse_markdown(input : String) -> ParseResult {
-  let links : Array[WikiLink] = []
-  let tags : Array[String] = []
-  let (blocks, _refs) = parse_document_blocks(input, { gfm: true })
-  let html = render_compat_blocks(blocks, links, tags)
-  { html, links, tags }
+  let options = {
+    gfm: true,
+    frontmatter: true,
+    footnotes: true,
+    callouts: true,
+  }
+  let (blocks, refs, meta) = parse_document_blocks(input, options)
+  let ctx = EditorContext::new(refs.footnotes, meta.tags)
+  let body = render_compat_blocks(blocks, ctx)
+  let html = meta.html + body + render_footnotes(ctx)
+  { html, links: ctx.links, tags: ctx.tags, aliases: meta.aliases, }
 }
 
 ///|
@@ -39,7 +46,13 @@ pub fn parse_markdown(input : String) -> ParseResult {
 /// `[[target]]` and `#tag` stay literal text. The result follows the
 /// CommonMark convention of terminating a non-empty document with a newline.
 pub fn render_commonmark(input : String) -> String {
-  let (blocks, refs) = parse_document_blocks(input, { gfm: false })
+  let options = {
+    gfm: false,
+    frontmatter: false,
+    footnotes: false,
+    callouts: false,
+  }
+  let (blocks, refs, _) = parse_document_blocks(input, options)
   let html = render_commonmark_blocks(blocks, refs)
   if html.length() > 0 {
     html + "\n"

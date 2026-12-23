@@ -1473,6 +1473,62 @@ body.is-resizing * {
   background: #f4f0e4;
 }
 
+.markdown-body .frontmatter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 1.4rem;
+  padding: 10px 0;
+  border-bottom: 1px solid #e6dfd3;
+  font: 0.82rem/1.6 system-ui, sans-serif;
+  color: #60594f;
+  overflow-wrap: anywhere;
+}
+
+.frontmatter-meta b {
+  margin-right: 4px;
+  color: #474239;
+}
+
+.markdown-body .callout {
+  margin: 1.2em 0;
+  padding: 0.8em 1em;
+  border-left: 3px solid var(--stripe);
+  border-radius: 4px 9px 9px 4px;
+  background: var(--wash);
+}
+
+.callout-note      { --stripe: #759bc5; --wash: #f0f6fc; --tone: #305879; }
+.callout-tip       { --stripe: #65a88b; --wash: #eef8f2; --tone: #256348; }
+.callout-important { --stripe: #a590c5; --wash: #f6f2fb; --tone: #604482; }
+.callout-warning   { --stripe: #d8a24e; --wash: #fff7e7; --tone: #805215; }
+.callout-caution   { --stripe: #cb8176; --wash: #fff2ef; --tone: #923e36; }
+
+.callout-title {
+  color: var(--tone);
+  font: 600 0.92em/1.6 system-ui, sans-serif;
+}
+
+summary.callout-title { cursor: pointer; }
+.markdown-body .callout > :last-child { margin-bottom: 0; }
+.markdown-body .callout-title + * { margin-top: 0.5em; }
+
+.markdown-body .footnotes {
+  margin-top: 2em;
+  padding-top: 0.8em;
+  border-top: 1px solid #e6dfd3;
+  color: #60594f;
+  font-size: 0.9em;
+}
+
+.footnote-ref { line-height: 0; }
+.markdown-body .footnote-ref a,
+.markdown-body .footnote-backref {
+  padding: 0 0.2em;
+  color: #375f87;
+  text-decoration: none;
+}
+
 .markdown-body .preview-empty {
   color: var(--faint);
   font-style: italic;

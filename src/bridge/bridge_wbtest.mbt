@@ -838,3 +838,17 @@ test "query_notes_json rejects a non-string tag" {
   assert_true(message.contains("tag"))
   assert_true(message.contains("must be a string"))
 }
+
+///|
+test "workspace alias navigation preserves link fields and resolves the note id" {
+  let request =
+    #|{"active_id":"a","notes":[{"id":"a","title":"A","content":"[[Old|Display]] [[Missing]]"},{"id":"b","title":"B","content":"---\naliases: [Old]\n---"}]}
+  let response = as_object(parse_json(compute_workspace_json(request)))
+  let render = as_object(field(response, "active_render"))
+  let links = as_array(field(render, "links"))
+  let resolved = as_object(links[0])
+  assert_eq(as_string(field(resolved, "target")), "Old")
+  assert_eq(as_string(field(resolved, "alias")), "Display")
+  assert_eq(as_string(field(resolved, "target_id")), "b")
+  assert_false(as_object(links[1]).contains("target_id"))
+}

@@ -101,6 +101,7 @@ fn render_commonmark_block(
       "</code></pre>"
     }
     HtmlBlock(raw) => raw
+    Callout(_, children) => render_commonmark_blocks(children, refs)
     BlockQuote(children) => {
       let inner = render_commonmark_blocks(children, refs)
       if inner.length() == 0 {
@@ -249,33 +250,28 @@ fn task_checkbox_html(checked : Bool) -> String {
 ///|
 fn render_compat_blocks(
   nodes : Array[BlockNode],
-  links : Array[WikiLink],
-  tags : Array[String],
+  ctx : EditorContext,
 ) -> String {
   let parts : Array[String] = []
   let mut i = 0
   while i < nodes.length() {
-    parts.push(render_compat_block(nodes[i], links, tags))
+    parts.push(render_compat_block(nodes[i], ctx))
     i += 1
   }
   join_strings(parts, "\n")
 }
 
 ///|
-fn render_compat_block(
-  node : BlockNode,
-  links : Array[WikiLink],
-  tags : Array[String],
-) -> String {
+fn render_compat_block(node : BlockNode, ctx : EditorContext) -> String {
   match node.block {
     Paragraph(text) =>
-      "<p>" + render_inline(compat_inline_text(text), links, tags, true) + "</p>"
+      "<p>" + render_inline(compat_inline_text(text), ctx, true) + "</p>"
     Heading(level, text) => {
       let tag = level.to_string()
       "<h" +
       tag +
       ">" +
-      render_inline(compat_inline_text(text), links, tags, true) +
+      render_inline(compat_inline_text(text), ctx, true) +
       "</h" +
       tag +
       ">"
@@ -284,17 +280,19 @@ fn render_compat_block(
     CodeBlock(_, literal) =>
       "<pre><code>" + escape_html(strip_final_newline(literal)) + "</code></pre>"
     HtmlBlock(raw) => raw
+    Callout(h, children) =>
+      render_callout(h, render_compat_blocks(children, ctx))
     BlockQuote(children) =>
       if children.length() == 1 {
         match children[0].block {
           Paragraph(text) =>
             "<blockquote>" +
-            render_inline(compat_inline_text(text), links, tags, true) +
+            render_inline(compat_inline_text(text), ctx, true) +
             "</blockquote>"
-          _ => render_compat_block_container("blockquote", children, links, tags)
+          _ => render_compat_block_container("blockquote", children, ctx)
         }
       } else {
-        render_compat_block_container("blockquote", children, links, tags)
+        render_compat_block_container("blockquote", children, ctx)
       }
     ListBlock(info, items) => {
       let wrapper = if info.ordered { "ol" } else { "ul" }
@@ -325,13 +323,13 @@ fn render_compat_block(
               Some(task) => {
                 sb.write_string("<li class=\"task-list-item\">")
                 sb.write_string(task_checkbox_html(task.checked))
-                sb.write_string(render_inline(task.content, links, tags, true))
+                sb.write_string(render_inline(task.content, ctx, true))
                 let mut c = 1
                 while c < children.length() {
                   if c > 1 {
                     sb.write_string("\n")
                   }
-                  sb.write_string(render_compat_block(children[c], links, tags))
+                  sb.write_string(render_compat_block(children[c], ctx))
                   c += 1
                 }
                 sb.write_string("</li>")
@@ -342,18 +340,12 @@ fn render_compat_block(
                   match children[0].block {
                     Paragraph(text) =>
                       sb.write_string(
-                        render_inline(
-                          compat_inline_text(text),
-                          links,
-                          tags,
-                          true,
-                        ),
+                        render_inline(compat_inline_text(text), ctx, true),
                       )
-                    _ =>
-                      sb.write_string(render_compat_blocks(children, links, tags))
+                    _ => sb.write_string(render_compat_blocks(children, ctx))
                   }
                 } else if children.length() > 1 {
-                  sb.write_string(render_compat_blocks(children, links, tags))
+                  sb.write_string(render_compat_blocks(children, ctx))
                 }
                 sb.write_string("</li>")
               }
@@ -366,8 +358,8 @@ fn render_compat_block(
       sb.to_string()
     }
     ListItemBlock(children) =>
-      "<li>" + render_compat_blocks(children, links, tags) + "</li>"
-    TableBlock(table) => render_compat_table(table, links, tags)
+      "<li>" + render_compat_blocks(children, ctx) + "</li>"
+    TableBlock(table) => render_compat_table(table, ctx)
   }
 }
 
@@ -375,8 +367,7 @@ fn render_compat_block(
 fn render_compat_block_container(
   tag : String,
   children : Array[BlockNode],
-  links : Array[WikiLink],
-  tags : Array[String],
+  ctx : EditorContext,
 ) -> String {
-  "<" + tag + ">" + render_compat_blocks(children, links, tags) + "</" + tag + ">"
+  "<" + tag + ">" + render_compat_blocks(children, ctx) + "</" + tag + ">"
 }

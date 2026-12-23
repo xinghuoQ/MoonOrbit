@@ -1546,9 +1546,36 @@ function bindEvents() {
   });
 
   els.preview.addEventListener('click', (event) => {
+    const anchor = event.target.closest('.footnote-ref a, a.footnote-backref');
+    if (anchor) {
+      event.preventDefault();
+      const hash = anchor.getAttribute('href') || '';
+      if (!/^#(?:fn-\d+|fnref-\d+-\d+)$/.test(hash)) return;
+      const target = els.preview.querySelector(hash);
+      if (!target) return;
+      for (let parent = target.parentElement; parent && parent !== els.preview;
+           parent = parent.parentElement) {
+        if (parent.matches('details')) parent.open = true;
+      }
+      const pane = els.previewPane;
+      const offset = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      pane.scrollTo({
+        top: pane.scrollTop + offset - 24,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant' : 'smooth',
+      });
+      return;
+    }
     const link = event.target.closest('a.wiki-link');
     if (!link) return;
     event.preventDefault();
+    const resolved = state.workspace?.active_render.links.find(
+      (item) => item.target === link.dataset.target,
+    );
+    if (resolved?.target_id) {
+      selectNote(resolved.target_id);
+      return;
+    }
     openByTitle(link.dataset.target);
   });
 

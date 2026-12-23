@@ -31,14 +31,26 @@ fn strings_to_json(values : Array[String]) -> Json {
 ///
 /// A link without an alias keeps an explicit `"alias": null` so the JavaScript
 /// caller can read the field unconditionally.
-fn links_to_json(links : Array[@parser.WikiLink]) -> Json {
+fn links_to_json(
+  links : Array[@parser.WikiLink],
+  store : @graph.NoteStore?,
+) -> Json {
   let items : Array[Json] = []
   let mut i = 0
   while i < links.length() {
     let link = links[i]
-    let item : Json = match link.alias_text {
-      Some(display) => { "target": link.target, "alias": display }
-      None => { "target": link.target, "alias": @json.null }
+    let display_json : Json = match link.alias_text {
+      Some(display) => Json::string(display)
+      None => @json.null
+    }
+    let item : Json = match store {
+      Some(vault) =>
+        match vault.resolve_target(link.target) {
+          Some(id) =>
+            { "target": link.target, "alias": display_json, "target_id": id }
+          None => { "target": link.target, "alias": display_json }
+        }
+      None => { "target": link.target, "alias": display_json }
     }
     items.push(item)
     i += 1
@@ -48,10 +60,13 @@ fn links_to_json(links : Array[@parser.WikiLink]) -> Json {
 
 ///|
 /// Convert one Markdown parse result into the `active_render` object.
-fn render_result_to_json(result : @parser.ParseResult) -> Json {
+fn render_result_to_json(
+  result : @parser.ParseResult,
+  store : @graph.NoteStore?,
+) -> Json {
   {
     "html": result.html,
-    "links": links_to_json(result.links),
+    "links": links_to_json(result.links, store),
     "tags": strings_to_json(result.tags),
   }
 }
@@ -427,7 +442,7 @@ fn compute_workspace(request_json : String) -> Result[Json, String] {
     Ok({
       "ok": true,
       "error": @json.null,
-      "active_render": render_result_to_json(parsed),
+      "active_render": render_result_to_json(parsed, Some(store)),
       "backlinks": note_summaries_to_json(backlinks),
       "unresolved_links": strings_to_json(unresolved),
       "layout": layout_json,
@@ -437,7 +452,7 @@ fn compute_workspace(request_json : String) -> Result[Json, String] {
     Ok({
       "ok": true,
       "error": @json.null,
-      "active_render": render_result_to_json(parsed),
+      "active_render": render_result_to_json(parsed, Some(store)),
       "backlinks": note_summaries_to_json(backlinks),
       "unresolved_links": strings_to_json(unresolved),
       "layout": layout_json,
@@ -457,7 +472,7 @@ fn compute_workspace(request_json : String) -> Result[Json, String] {
 /// HTML entities and the JSON encoder escapes string characters.
 #export_name("render_markdown_json")
 pub fn render_markdown_json(markdown : String) -> String {
-  render_result_to_json(@parser.parse_markdown(markdown)).stringify()
+  render_result_to_json(@parser.parse_markdown(markdown), None).stringify()
 }
 
 ///|

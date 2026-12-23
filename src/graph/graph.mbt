@@ -120,6 +120,7 @@ priv struct GhostAssignment {
 /// indexes. Every mutation rebuilds the index so queries never observe stale
 /// links or tags.
 pub struct NoteStore {
+  priv targets : Map[String, String]
   priv notes : Array[Note]
   priv mut links : Array[LinkRecord]
   priv mut tags : Array[TagRecord]
@@ -128,7 +129,7 @@ pub struct NoteStore {
 ///|
 /// Create an empty note store.
 pub fn NoteStore::new() -> NoteStore {
-  { notes: [], links: [], tags: [] }
+  { notes: [], links: [], tags: [], targets: {}, }
 }
 
 ///|
@@ -590,17 +591,9 @@ fn find_note_by_id(notes : Array[Note], id : String) -> Note? {
 }
 
 ///|
-/// First note whose title matches exactly. With duplicate titles the first
-/// note in insertion order wins.
-fn find_note_by_title(notes : Array[Note], title : String) -> Note? {
-  let mut i = 0
-  while i < notes.length() {
-    if notes[i].title == title {
-      return Some(notes[i])
-    }
-    i += 1
-  }
-  None
+/// Resolve a title, stable id or frontmatter alias with the same precedence as graph edges.
+pub fn NoteStore::resolve_target(self : NoteStore, label : String) -> String? {
+  self.targets.get(label)
 }
 
 ///|
@@ -654,24 +647,41 @@ fn rebuild_index(store : NoteStore) -> Unit {
   let links : Array[LinkRecord] = []
   let tags : Array[TagRecord] = []
   let ghosts : Array[GhostAssignment] = []
+  // Index all names before resolving forward links. First insertion wins
+  // within each tier, even when the alias owner precedes a matching title.
+  store.targets.clear()
+  let parsed_notes = store.notes.map(note => {
+    @parser.parse_markdown(note.content)
+  })
+  for note in store.notes {
+    if !store.targets.contains(note.title) {
+      store.targets[note.title] = note.id
+    }
+  }
+  for note in store.notes {
+    if !store.targets.contains(note.id) {
+      store.targets[note.id] = note.id
+    }
+  }
+  for i, parsed in parsed_notes {
+    for alternate in parsed.aliases {
+      if !store.targets.contains(alternate) {
+        store.targets[alternate] = store.notes[i].id
+      }
+    }
+  }
   let mut i = 0
   while i < store.notes.length() {
     let current = store.notes[i]
-    let parsed = @parser.parse_markdown(current.content)
-    let note_tags : Array[String] = []
-    let mut t = 0
-    while t < parsed.tags.length() {
-      note_tags.push(parsed.tags[t])
-      t += 1
-    }
-    tags.push({ id: current.id, tags: note_tags })
+    let parsed = parsed_notes[i]
+    tags.push({ id: current.id, tags: parsed.tags, })
     let mut j = 0
     while j < parsed.links.length() {
       let label = parsed.links[j].target
-      let resolved = find_note_by_title(store.notes, label)
+      let resolved = store.resolve_target(label)
       let target_is_ghost = resolved is None
       let target_id = match resolved {
-        Some(target_note) => target_note.id
+        Some(id) => id
         None => assign_ghost_id(store.notes, ghosts, label)
       }
       if !contains_link_between(links, current.id, target_id) {

@@ -11,6 +11,7 @@ priv enum Block {
   ThematicBreak
   CodeBlock(String?, String)
   HtmlBlock(String)
+  Callout(CalloutHeader, Array[BlockNode])
   BlockQuote(Array[BlockNode])
   ListBlock(ListInfo, Array[BlockNode])
   ListItemBlock(Array[BlockNode])
@@ -39,11 +40,12 @@ priv struct TableData {
 ///|
 /// Parser feature switches.
 ///
-/// `render_commonmark` passes GFM disabled so the CommonMark 0.31.2 output
-/// never sees tables or task-list semantics. `parse_markdown` enables GFM and
-/// the MoonOrbit wikilink/tag extensions.
+/// The editor enables each extension explicitly. CommonMark disables all of them.
 priv struct ParseOptions {
   gfm : Bool
+  frontmatter : Bool
+  footnotes : Bool
+  callouts : Bool
 }
 
 ///|
@@ -77,12 +79,13 @@ priv struct LinkDefinition {
 /// Link reference definitions collected while parsing blocks. First definition
 /// wins, matching CommonMark's precedence rule.
 priv struct RefMap {
+  footnotes : Map[String, String]
   defs : Map[String, LinkDefinition]
 }
 
 ///|
 fn RefMap::new() -> RefMap {
-  { defs: Map::Map([]) }
+  { footnotes: {}, defs: Map::Map([]), }
 }
 
 ///|

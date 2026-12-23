@@ -9,6 +9,20 @@
 
 `CommonMark 0.31.2 · 652 / 652（100%）` · `317 unit tests（JS & Wasm-GC）` · [MIT](./LICENSE) & [BSD-3-Clause](./THIRD_PARTY_LICENSES.md) · `Zero npm dependencies`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/demo/moonlit.png">
+  <img src="./assets/demo/paper.png" width="100%" alt="月轨三栏工作台，左侧为笔记库，中间对照 Markdown 与预览，右侧显示局部图谱">
+</picture>
+
+<details>
+<summary>看操作演示 · 切换月夜主题、浏览整库星图、快搜并打开笔记</summary>
+
+![从使用指南切换到整库星图，按 Ctrl/Cmd + K 搜索「图谱」，回车打开「局部图谱」](./assets/demo/tour.gif)
+
+[整库星图原图](./assets/demo/vault.png) · [高亮搜索原图](./assets/demo/search.png)
+
+</details>
+
 ## 项目简介 · Overview
 
 在 MoonOrbit 里写下 `[[双链笔记]]`，就能从一篇笔记走到另一篇。右侧图谱同步显示它们的关系。切换到整库星图，可以跨文件夹查看连接，拖动节点固定位置，或隐藏还没创建的笔记。

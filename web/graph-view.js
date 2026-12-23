@@ -3,14 +3,14 @@
  *
  * Every node/edge coordinate comes from the MoonBit layout engine. This module
  * owns only SVG painting and pointer interaction: hover focus, wheel zoom,
- * drag-to-pan, free node dragging and click activation.
+ * drag-to-pan, pin gestures and click activation.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 2.5;
 const ZOOM_STEP = 1.12;
-const DRAG_THRESHOLD = 3;
+const DRAG_THRESHOLD = 4;
 const EDGE_TRIM_START = 2;
 const EDGE_TRIM_END = 7;
 const MAX_CURVE_BEND = 16;
@@ -87,10 +87,11 @@ function buildDefs() {
  *   svg: SVGSVGElement,
  *   canvas: HTMLElement,
  *   emptyEl: HTMLElement,
+ *   onPin: (id: string, position: {x: number, y: number} | null) => void,
  *   onActivate: (node: object) => void,
  * }} options
  */
-export function createGraphView({ svg, canvas, emptyEl, onActivate }) {
+export function createGraphView({ svg, canvas, emptyEl, onActivate, onPin }) {
   let layout = null;
   let view = { scale: 1, tx: 0, ty: 0 };
   let highlightId = null;
@@ -122,13 +123,9 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate }) {
   }
 
   function clientToViewBox(event) {
-    const rect = svg.getBoundingClientRect();
-    const vb = svg.viewBox.baseVal;
-    if (!vb || rect.width === 0 || rect.height === 0) return null;
-    return {
-      x: (event.clientX - rect.left) * (vb.width / rect.width) + vb.x,
-      y: (event.clientY - rect.top) * (vb.height / rect.height) + vb.y,
-    };
+    const screen = svg.getScreenCTM();
+    if (!screen || !screen.a || !screen.d) return null;
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(screen.inverse());
   }
 
   function clientToContent(event) {
@@ -159,7 +156,7 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate }) {
     const centerY = height / 2;
     const radiiByHop = new Map();
     for (const node of layout.nodes) {
-      if (node.hop === 0) continue;
+      if (node.hop === 0 || node.pinned) continue;
       const position = effectivePosition(node);
       const distance = Math.hypot(position.x - centerX, position.y - centerY);
       if (distance < 6) continue;
@@ -206,17 +203,27 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate }) {
     };
   }
 
+  function selfLoop(node) {
+    const { x, y } = effectivePosition(node);
+    const r = node.radius;
+    const side = x < layout.width / 2 ? 1 : -1;
+    const outer = x + side * (r + 32);
+    return { d: 'M ' + (x + side * r) + ' ' + (y - 3) +
+      ' C ' + outer + ' ' + (y - 18) + ' ' + outer + ' ' + (y + 18) +
+      ' ' + (x + side * (r + 6)) + ' ' + (y + 4) };
+  }
+
   function drawEdges() {
     if (!edgeLayer) return;
     edgeLayer.replaceChildren();
     edgeEntries = [];
     if (!layout || !Array.isArray(layout.edges)) return;
     for (const edge of layout.edges) {
-      if (edge.source === edge.target) continue;
+      if (edge.source === edge.target && layout.mode !== 'global') continue;
       const source = nodeById.get(edge.source);
       const target = nodeById.get(edge.target);
       if (!source || !target) continue;
-      const geometry = edgeGeometry(source, target);
+      const geometry = source === target ? selfLoop(source) : edgeGeometry(source, target);
       if (!geometry) continue;
       const path = svgEl('path', {
         class: 'edge',
@@ -244,20 +251,23 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate }) {
     if (isCenter) classes.push('is-center');
     if (!node.exists) classes.push('is-ghost');
 
+    const hint = node.pinned ? '已固定，Shift + 单击解除固定' : '拖动固定';
     const group = svgEl('g', {
       class: classes.join(' '),
       transform: `translate(${node.x} ${node.y})`,
       'data-id': node.id,
       tabindex: 0,
       role: 'button',
-      'aria-label': `${node.title}${node.exists ? '' : '（未创建）'}，单击打开或创建`,
+      'aria-label': `${node.title}${node.exists ? '' : '（未创建）'}，单击打开或创建，${hint}`,
     });
 
     const tooltip = svgEl('title');
-    tooltip.textContent = node.exists
-      ? node.title
-      : `${node.title}（未创建，单击创建）`;
+    const title = node.exists ? node.title : node.title + '（未创建，单击创建）';
+    tooltip.textContent = [title, node.folder, '连接数 ' + node.degree, hint].filter(Boolean).join(' · ');
     group.appendChild(tooltip);
+    if (node.pinned) {
+      group.appendChild(svgEl('circle', { class: 'node-pin', r: node.radius + 4 }));
+    }
 
     // A transparent hit circle keeps the visible dot tiny (Obsidian style)
     // while giving pointer, hover and drag a comfortable target.
@@ -299,7 +309,8 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate }) {
     group.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        onActivate(node);
+        if (node.pinned && event.shiftKey) onPin(node.id, null);
+        else onActivate(node);
       }
     });
     return group;
@@ -337,12 +348,24 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate }) {
     edgeLayer = svgEl('g', { class: 'graph-edges' });
     const nodeLayer = svgEl('g', { class: 'graph-nodes' });
 
-    renderOrbits(orbitLayerEl);
+    if (layout.mode !== 'global') renderOrbits(orbitLayerEl);
     drawEdges();
     renderNodes(nodeLayer);
 
     viewport.append(orbitLayerEl, edgeLayer, nodeLayer);
     svg.replaceChildren(buildDefs(), viewport);
+    // Fit long captions to the MoonBit label allowance. The tooltip keeps
+    // the full title. Batch SVG measurements before writing text changes.
+    if (layout.mode === 'global') {
+      const labels = [...nodeLayer.querySelectorAll('.node-label')];
+      const widths = labels.map((label) => label.getComputedTextLength());
+      labels.forEach((label, index) => {
+        if (widths[index] <= 96) return;
+        const chars = Array.from(label.textContent);
+        const length = Math.max(1, Math.floor(chars.length * 82 / widths[index]));
+        label.textContent = chars.slice(0, length).join('') + '…';
+      });
+    }
     applyTransform();
   }
 
@@ -479,14 +502,26 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate }) {
   function endPointer(event) {
     if (dragging && event.pointerId === dragging.pointerId) {
       const node = nodeById.get(dragging.id);
-      const shouldActivate = !dragging.moved && node;
+      const cancelled = event.type === 'pointercancel';
+      if (!cancelled) movePointer(event);
+      const moved = dragging.moved;
       dragging = null;
       activePointer = null;
       canvas.classList.remove('is-dragging');
       if (svg.hasPointerCapture(event.pointerId)) {
         svg.releasePointerCapture(event.pointerId);
       }
-      if (shouldActivate) onActivate(node);
+      if (!node) return;
+      if (cancelled) {
+        overrides.delete(node.id);
+        render();
+      } else if (moved) {
+        onPin(node.id, effectivePosition(node));
+      } else if (node.pinned && event.shiftKey) {
+        onPin(node.id, null);
+      } else {
+        onActivate(node);
+      }
     }
     if (panning && event.pointerId === panning.pointerId) {
       panning = null;

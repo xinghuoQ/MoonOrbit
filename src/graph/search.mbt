@@ -20,8 +20,11 @@ pub struct SearchResult {
 
 ///|
 /// Batch loading keeps the last value for duplicate ids in first-insertion
-/// order, like upsert_note, but parses each note only once per query.
-pub fn NoteStore::from_notes(notes : Array[Note]) -> NoteStore {
+/// order by default. Global graphs sort by id before building the index.
+pub fn NoteStore::from_notes(
+  notes : Array[Note],
+  canonical_order? : Bool = false,
+) -> NoteStore {
   let store = NoteStore::new()
   let positions : Map[String, Int32] = Map([])
   for note in notes {
@@ -32,6 +35,9 @@ pub fn NoteStore::from_notes(notes : Array[Note]) -> NoteStore {
         store.notes.push(note)
       }
     }
+  }
+  if canonical_order {
+    store.notes.sort_by((a, b) => compare_string(a.id, b.id))
   }
   rebuild_index(store)
   store

@@ -3,6 +3,7 @@ package "moon_orbit/src/layout"
 
 import {
   "moon_orbit/src/graph",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -10,9 +11,13 @@ pub fn compute_layout(@graph.LocalGraph, Double, Double) -> GraphLayout
 
 pub fn estimate_label_width(String) -> Double
 
+pub fn global_scene(@graph.VaultGraph, Double, Double, pinned_nodes? : Map[String, Pin]) -> Scene
+
 pub fn has_node_overlap(GraphLayout) -> Bool
 
 pub fn layout_status() -> String
+
+pub fn local_scene(@graph.NoteStore, @graph.LocalGraph, Double, Double, pinned_nodes? : Map[String, Pin]) -> Scene
 
 // Errors
 
@@ -25,6 +30,7 @@ pub struct GraphLayout {
   edges : Array[LayoutEdge]
 }
 
+#derive(@json.ToJson)
 pub struct LayoutEdge {
   source : String
   target : String
@@ -32,6 +38,11 @@ pub struct LayoutEdge {
   y1 : Double
   x2 : Double
   y2 : Double
+}
+
+pub(all) struct Pin {
+  x : Double
+  y : Double
 }
 
 pub struct PositionedNode {
@@ -43,6 +54,33 @@ pub struct PositionedNode {
   x : Double
   y : Double
   radius : Double
+}
+
+#derive(@json.ToJson)
+pub struct Scene {
+  mode : String
+  center_id : String
+  width : Double
+  height : Double
+  nodes : Array[SceneNode]
+  edges : Array[LayoutEdge]
+}
+
+#derive(@json.ToJson)
+pub struct SceneNode {
+  id : String
+  title : String
+  exists : Bool
+  folder : String
+  tags : Array[String]
+  hop : Int32
+  degree : Int32
+  in_degree : Int32
+  out_degree : Int32
+  pinned : Bool
+  radius : Double
+  mut x : Double
+  mut y : Double
 }
 
 // Type aliases

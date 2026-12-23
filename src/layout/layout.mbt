@@ -27,6 +27,7 @@ pub struct PositionedNode {
 
 ///|
 /// A graph edge whose endpoints have been mapped to canvas coordinates.
+#derive(ToJson)
 pub struct LayoutEdge {
   source : String
   target : String

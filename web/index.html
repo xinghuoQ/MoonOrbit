@@ -154,27 +154,39 @@
     <div id="splitter-right" class="splitter splitter-right" role="separator" aria-orientation="vertical" aria-label="调整图谱栏宽度" aria-valuemin="240" aria-valuemax="520" aria-valuenow="380" tabindex="0"></div>
 
     <!-- ---------------------------------------------------------------- -->
-    <!-- Right pane: Obsidian-style local graph                            -->
+    <!-- Right pane: Local and global graphs                            -->
     <!-- ---------------------------------------------------------------- -->
-    <aside id="pane-right" class="pane pane-right" aria-label="局部关系图谱">
+    <aside id="pane-right" class="pane pane-right" aria-label="笔记关系图谱">
       <header class="graph-head">
         <div class="graph-titles">
           <h2>局部关系图谱</h2>
           <p>以当前笔记为中心的邻近星图</p>
         </div>
-        <div class="graph-controls">
-          <div class="depth-switch" role="group" aria-label="图谱深度">
-            <button type="button" data-depth="1" class="is-active" aria-pressed="true">1 跳</button>
-            <button type="button" data-depth="2" aria-pressed="false">2 跳</button>
-          </div>
+        <div id="graph-mode" role="group" aria-label="图谱模式">
+          <button type="button" data-mode="local" aria-pressed="true">局部</button>
+          <button type="button" data-mode="global" aria-pressed="false">整库</button>
         </div>
       </header>
 
+      <div class="graph-controls">
+        <div class="depth-switch" role="group" aria-label="图谱深度">
+          <button type="button" data-depth="1" class="is-active" aria-pressed="true">1 跳</button>
+          <button type="button" data-depth="2" aria-pressed="false">2 跳</button>
+        </div>
+        <div id="graph-filters" hidden>
+          <label><input type="checkbox" id="include-orphans" checked>孤立节点</label>
+          <label><input type="checkbox" id="include-unresolved" checked>幽灵节点</label>
+        </div>
+        <button type="button" id="clear-pins" title="清除当前模式的全部固定位置" hidden>取消固定</button>
+      </div>
+
       <div class="legend" aria-label="图例">
-        <span><i class="dot dot-center"></i>中心节点</span>
-        <span><i class="dot dot-hop1"></i>1 跳</span>
-        <span><i class="dot dot-hop2"></i>2 跳</span>
+        <span><i class="dot dot-center"></i>当前笔记</span>
+        <span class="local-only"><i class="dot dot-hop1"></i>1 跳</span>
+        <span class="local-only"><i class="dot dot-hop2"></i>2 跳</span>
+        <span class="global-only"><i class="dot dot-hop1"></i>笔记</span>
         <span><i class="dot dot-ghost"></i>未创建</span>
+        <span title="Shift + 单击已固定节点解除固定"><i class="dot dot-pin"></i>已固定</span>
       </div>
 
       <div id="graph-canvas" class="graph-canvas">
@@ -189,7 +201,7 @@
 
       <footer class="graph-foot">
         <span id="graph-meta">0 节点 · 0 连线</span>
-        <span class="graph-tip">滚轮缩放 · 拖拽空白平移 · 拖动节点调整</span>
+        <span class="graph-tip">拖动固定 · Shift + 单击解锁</span>
       </footer>
     </aside>
   </div>

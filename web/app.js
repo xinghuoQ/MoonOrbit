@@ -16,6 +16,7 @@ import {
 } from './bridge.js';
 import { bindQuickSearch } from './search.js';
 import { renderExplorer } from './explorer.js';
+import { createGraphControls } from './graph-controls.js';
 import { createGraphView } from './graph-view.js';
 
 const STORAGE_KEY = 'moonorbit.vault.v1';
@@ -111,7 +112,9 @@ const els = {
   toast: $('#toast'),
 };
 
+const graphControls = createGraphControls(computeAndRender);
 const graphView = createGraphView({
+  onPin: graphControls.pin,
   svg: els.graphSvg,
   canvas: els.graphCanvas,
   emptyEl: els.graphEmpty,
@@ -822,6 +825,7 @@ function deleteNote(id) {
   const wasActive = state.activeId === id;
   state.notes = state.notes.filter((item) => item.id !== id);
   state.tagCache.delete(id);
+  graphControls.forget(id);
 
   if (state.notes.length === 0) {
     const fallback = makeNote(
@@ -1232,6 +1236,7 @@ function computeAndRender() {
     folders: allFolders(),
     active_id: note.id,
     depth: state.depth,
+    ...graphControls.request(),
     width: size.width,
     height: size.height,
   };
@@ -1252,7 +1257,7 @@ function computeAndRender() {
   clearEngineError();
   const layout = data.layout || null;
   const signature = layout
-    ? `${layout.center_id}:${layout.width}x${layout.height}:${state.depth}`
+    ? `${layout.mode}:${layout.center_id}:${layout.width}x${layout.height}:${state.depth}`
     : null;
   const preserveView = signature !== null && signature === state.graphSignature;
 
@@ -1267,9 +1272,10 @@ function computeAndRender() {
   renderBacklinks(data.backlinks || []);
   renderUnresolved(data.unresolved_links || []);
   graphView.setLayout(layout, { preserveView });
+  const scope = layout?.mode === 'global' ? '整库' : `${state.depth} 跳`;
   els.graphMeta.textContent = layout
-    ? `${layout.nodes.length} 节点 · ${layout.edges.length} 连线 · ${state.depth} 跳`
-    : `0 节点 · 0 连线 · ${state.depth} 跳`;
+    ? `${layout.nodes.length} 节点 · ${layout.edges.length} 连线 · ${scope}`
+    : `0 节点 · 0 连线 · ${scope}`;
   els.engineStatus.textContent = `MoonBit 引擎在线 · ${state.notes.length} 篇文档 · ${allFolders().length} 个文件夹`;
 }
 

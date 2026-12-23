@@ -93,87 +93,6 @@ fn note_summaries_to_json(notes : Array[@graph.Note]) -> Json {
 }
 
 ///|
-/// Folder of the created note with `id`, or `""` for ghost nodes and unknown
-/// ids.
-fn folder_of_note(notes : Array[@graph.Note], id : String) -> String {
-  let mut i = 0
-  while i < notes.length() {
-    if notes[i].id == id {
-      return notes[i].folder
-    }
-    i += 1
-  }
-  ""
-}
-
-///|
-/// Convert positioned layout nodes into JSON, keeping every field the SVG
-/// renderer needs. Every node also carries its workspace `folder`; ghost nodes
-/// and notes outside the request fall back to the vault root (`""`).
-fn positioned_nodes_to_json(
-  nodes : Array[@layout.PositionedNode],
-  notes : Array[@graph.Note],
-) -> Json {
-  let items : Array[Json] = []
-  let mut i = 0
-  while i < nodes.length() {
-    let node = nodes[i]
-    let item : Json = {
-      "id": node.id,
-      "title": node.title,
-      "exists": node.exists,
-      "hop": node.hop,
-      "tags": strings_to_json(node.tags),
-      "folder": folder_of_note(notes, node.id),
-      "x": node.x,
-      "y": node.y,
-      "radius": node.radius,
-    }
-    items.push(item)
-    i += 1
-  }
-  Json::array(items)
-}
-
-///|
-/// Convert layout edges into JSON with both endpoints already in canvas
-/// coordinates.
-fn layout_edges_to_json(edges : Array[@layout.LayoutEdge]) -> Json {
-  let items : Array[Json] = []
-  let mut i = 0
-  while i < edges.length() {
-    let edge = edges[i]
-    let item : Json = {
-      "source": edge.source,
-      "target": edge.target,
-      "x1": edge.x1,
-      "y1": edge.y1,
-      "x2": edge.x2,
-      "y2": edge.y2,
-    }
-    items.push(item)
-    i += 1
-  }
-  Json::array(items)
-}
-
-///|
-/// Convert the complete layout result into the `layout` object, attaching the
-/// workspace folder to every node.
-fn layout_to_json(
-  layout : @layout.GraphLayout,
-  notes : Array[@graph.Note],
-) -> Json {
-  {
-    "center_id": layout.center_id,
-    "width": layout.width,
-    "height": layout.height,
-    "nodes": positioned_nodes_to_json(layout.nodes, notes),
-    "edges": layout_edges_to_json(layout.edges),
-  }
-}
-
-///|
 /// The error envelope returned when the request cannot be processed.
 fn failure_response(message : String) -> Json {
   { "ok": false, "error": message }
@@ -375,7 +294,8 @@ fn decode_notes(items : Array[Json]) -> Result[Array[@graph.Note], String] {
 }
 
 ///|
-/// Decode and execute one full workspace computation.
+/// Decode and execute one full workspace computation. Global filters only
+/// affect the graph. Pins are interpreted in the selected SVG coordinate space.
 fn compute_workspace(request_json : String) -> Result[Json, String] {
   let root = @json.parse(request_json) catch {
     (error : @json.ParseError) =>
@@ -420,8 +340,12 @@ fn compute_workspace(request_json : String) -> Result[Json, String] {
     Err(message) => return Err(message)
   }
 
-  // Build a fresh, stateless store for this request.
-  let store = @graph.NoteStore::from_notes(notes)
+  let options = match graph_options(request) {
+    Ok(value) => value
+    Err(message) => return Err(message)
+  }
+  // Use the same deterministic alias priority for navigation and global edges.
+  let store = @graph.NoteStore::from_notes(notes, canonical_order=options.global)
 
   let active_note = match store.get_note(active_id) {
     Some(note) => note
@@ -429,11 +353,28 @@ fn compute_workspace(request_json : String) -> Result[Json, String] {
   }
 
   let parsed = @parser.parse_markdown(active_note.content)
-  let local_graph = store.get_local_graph(active_id, depth_value.to_int())
-  let layout = @layout.compute_layout(local_graph, width, height)
+  let layout = if options.global {
+    let graph = store.get_global_graph(
+      active_id,
+      include_orphans=options.include_orphans,
+      include_unresolved=options.include_unresolved,
+    )
+    let pins = match decode_pins(request, graph.nodes.map(n => n.id)) {
+      Ok(value) => value
+      Err(message) => return Err(message)
+    }
+    @layout.global_scene(graph, width, height, pinned_nodes=pins)
+  } else {
+    let graph = store.get_local_graph(active_id, depth_value.to_int())
+    let pins = match decode_pins(request, graph.nodes.map(n => n.id)) {
+      Ok(value) => value
+      Err(message) => return Err(message)
+    }
+    @layout.local_scene(store, graph, width, height, pinned_nodes=pins)
+  }
   let backlinks = store.get_backlinks(active_id)
   let unresolved = store.get_unresolved_links()
-  let layout_json = layout_to_json(layout, notes)
+  let layout_json = @json.ToJson::to_json(layout)
   if include_folders {
     let folder_names = merged_folders(notes, extra_folders)
     Ok({

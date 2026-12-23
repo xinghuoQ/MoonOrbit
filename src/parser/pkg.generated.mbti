@@ -1,6 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "moon_orbit/src/parser"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
 pub fn parse_markdown(String) -> ParseResult
 
@@ -11,11 +15,28 @@ pub fn render_commonmark(String) -> String
 // Errors
 
 // Types and methods
+#derive(@json.ToJson)
+pub struct DocumentStats {
+  words : Int32
+  chars : Int32
+  heading_count : Int32
+  reading_minutes : Int32
+}
+
+#derive(@json.ToJson)
+pub struct HeadingInfo {
+  level : Int32
+  text : String
+  id : String
+}
+
 pub struct ParseResult {
   html : String
   links : Array[WikiLink]
   tags : Array[String]
   aliases : Array[String]
+  headings : Array[HeadingInfo]
+  stats : DocumentStats
 }
 
 pub struct WikiLink {

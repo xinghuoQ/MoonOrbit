@@ -30,7 +30,7 @@ test "whitespace-only input produces empty html" {
 ///|
 test "renders h1" {
   let result = parse_markdown("# Title")
-  assert_eq(result.html, "<h1>Title</h1>")
+  assert_eq(result.html, "<h1 id=\"title\">Title</h1>")
 }
 
 ///|
@@ -38,14 +38,14 @@ test "renders h2 through h6" {
   let result = parse_markdown("## Two\n### Three\n#### Four\n##### Five\n###### Six")
   assert_eq(
     result.html,
-    "<h2>Two</h2>\n<h3>Three</h3>\n<h4>Four</h4>\n<h5>Five</h5>\n<h6>Six</h6>",
+    "<h2 id=\"two\">Two</h2>\n<h3 id=\"three\">Three</h3>\n<h4 id=\"four\">Four</h4>\n<h5 id=\"five\">Five</h5>\n<h6 id=\"six\">Six</h6>",
   )
 }
 
 ///|
 test "heading supports bold and collects tags" {
   let result = parse_markdown("# **Bold** #work")
-  assert_eq(result.html, "<h1><strong>Bold</strong> #work</h1>")
+  assert_eq(result.html, "<h1 id=\"bold-work\"><strong>Bold</strong> #work</h1>")
   assert_eq(result.tags.length(), 1)
   assert_eq(result.tags[0], "work")
 }
@@ -622,8 +622,8 @@ test "tag inside wikilink is not extracted separately" {
 
 ///|
 test "setext heading renders h1 and h2" {
-  assert_eq(parse_markdown("Title\n=====").html, "<h1>Title</h1>")
-  assert_eq(parse_markdown("Title\n-----").html, "<h2>Title</h2>")
+  assert_eq(parse_markdown("Title\n=====").html, "<h1 id=\"title\">Title</h1>")
+  assert_eq(parse_markdown("Title\n-----").html, "<h2 id=\"title\">Title</h2>")
   assert_eq(
     render_commonmark("Title\n=====\n\nSubtitle\n-----"),
     "<h1>Title</h1>\n<h2>Subtitle</h2>\n",
@@ -793,7 +793,7 @@ test "parses a mixed document end to end" {
     "> quote [[Beta|B]]\n\n" +
     "```\n[[Ignored]] #ignored\n```"
   let result = parse_markdown(markdown)
-  assert_true(result.html.contains("<h1>MoonOrbit</h1>"))
+  assert_true(result.html.contains("<h1 id=\"moonorbit\">MoonOrbit</h1>"))
   assert_true(
     result.html.contains(
       "<ul><li>item <strong>one</strong></li><li>item <code>code</code></li></ul>",

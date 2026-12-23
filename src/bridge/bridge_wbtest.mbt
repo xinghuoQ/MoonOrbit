@@ -175,7 +175,7 @@ test "render_markdown_json returns valid html, links and tags" {
     parse_json(render_markdown_json("# 标题\n\n**粗体** #标签")),
   )
   let html = as_string(field(response, "html"))
-  assert_true(html.contains("<h1>标题</h1>"))
+  assert_true(html.contains("<h1 id=\"标题\">标题</h1>"))
   assert_true(html.contains("<strong>粗体</strong>"))
   assert_eq(as_array(field(response, "links")).length(), 0)
   let tags = as_array(field(response, "tags"))
@@ -295,7 +295,7 @@ test "compute_workspace_json renders the active note" {
   )
   let render = as_object(field(response, "active_render"))
   let html = as_string(field(render, "html"))
-  assert_true(html.contains("<h1>MoonOrbit 使用指南</h1>"))
+  assert_true(html.contains("<h1 id=\"moonorbit-使用指南\">MoonOrbit 使用指南</h1>"))
   let tags = as_array(field(render, "tags"))
   assert_eq(as_string(tags[0]), "指南")
   assert_eq(as_string(tags[1]), "moonorbit")
@@ -461,7 +461,7 @@ test "compute_workspace_json handles a single note vault" {
   let response = as_object(parse_json(compute_workspace_json(request)))
   assert_true(as_bool(field(response, "ok")))
   let render = as_object(field(response, "active_render"))
-  assert_eq(as_string(field(render, "html")), "<h1>Solo</h1>")
+  assert_eq(as_string(field(render, "html")), "<h1 id=\"solo\">Solo</h1>")
   assert_eq(as_array(field(response, "backlinks")).length(), 0)
   assert_eq(as_array(field(response, "unresolved_links")).length(), 0)
   let layout = as_object(field(response, "layout"))
@@ -719,7 +719,7 @@ test "query_notes_json returns matches and the whole vault tag list" {
   )
   assert_true(as_bool(field(response, "ok")))
   assert_true(is_null(field(response, "error")))
-  assert_eq(response.length(), 5)
+  assert_eq(response.length(), 6)
   assert_eq(string_array_text(as_array(field(response, "matches"))), "a")
   assert_eq(
     string_array_text(as_array(field(response, "tags"))),

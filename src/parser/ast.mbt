@@ -46,6 +46,7 @@ priv struct ParseOptions {
   frontmatter : Bool
   footnotes : Bool
   callouts : Bool
+  outline : Bool
 }
 
 ///|

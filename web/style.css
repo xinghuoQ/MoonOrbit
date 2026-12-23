@@ -395,7 +395,7 @@ body.is-resizing * {
 .left-search input {
   width: 100%;
   height: 36px;
-  padding: 0 12px 0 34px;
+  padding: 0 60px 0 34px;
   color: var(--ink);
   font-size: 12.5px;
   background: rgba(255, 255, 255, 0.72);
@@ -404,6 +404,114 @@ body.is-resizing * {
   outline: none;
   transition: border-color var(--duration-fast) ease,
     box-shadow var(--duration-fast) ease, background var(--duration-fast) ease;
+}
+
+#open-search,
+#quick-search header button {
+  padding: 2px 6px;
+  color: var(--ink-soft);
+  font: 11px/1.5 var(--font-ui);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--panel-soft);
+}
+
+#open-search {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+}
+
+#quick-search {
+  width: min(600px, 92vw);
+  max-height: 80vh;
+  margin: 10vh auto auto;
+  padding: 0;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-float);
+}
+
+#quick-search::backdrop { background: rgba(38, 35, 29, 0.28); }
+#quick-search header,
+#quick-search footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+#quick-query {
+  flex: 1;
+  min-width: 0;
+  padding: 5px;
+  font-size: 16px;
+  border: 0;
+  background: transparent;
+}
+
+#quick-search footer {
+  color: var(--ink-soft);
+  background: var(--panel-soft);
+  font-size: 12px;
+}
+
+#quick-results {
+  max-height: 52vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border-block: 1px solid var(--line);
+}
+
+#quick-results [role="option"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 12px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+#quick-results [role="option"]:hover { background: var(--panel-tint); }
+#quick-results [aria-selected="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+#quick-results small {
+  max-width: 32vw;
+  align-self: start;
+  padding: 1px 7px;
+  border-radius: 6px;
+  color: var(--accent-deep);
+  background: var(--panel);
+}
+
+#quick-results span {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.tree-search-copy { flex: 1; min-width: 0; }
+.tree-search-copy .tree-note-name { display: block; }
+.tree-search-copy small {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.tree-search-copy mark,
+#quick-results mark {
+  background: #ffe29a;
+  color: #422f12;
+  border-radius: 2px;
 }
 
 .left-search input::placeholder {
@@ -1156,7 +1264,49 @@ body.is-resizing * {
   white-space: nowrap;
 }
 
+#document-stats {
+  padding: 6px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--panel-soft);
+  color: var(--ink-soft);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#outline-toggle[aria-expanded="true"] { color: var(--accent-deep); background: var(--accent-soft); }
+#outline-toggle:disabled { opacity: 0.5; cursor: default; }
+#outline {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  right: 12px;
+  width: min(300px, 90%);
+  max-height: 80%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-float);
+  background: var(--panel);
+}
+
+#outline button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+}
+
+#outline button:hover,
+#outline button:focus-visible { color: var(--accent-deep); background: var(--accent-soft); }
+
 .editor-body {
+  position: relative;
   display: grid;
   flex: 1 1 auto;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);

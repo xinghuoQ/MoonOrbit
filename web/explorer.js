@@ -6,20 +6,12 @@
  * folders and persistence.
  */
 
+import { appendSegments } from './search.js';
+
 const ROOT_LABEL = '根目录';
 
 function noteTags(note, tagCache) {
   return tagCache.get(note.id) || [];
-}
-
-function matchesSearch(note, query, tagCache) {
-  if (!query) return true;
-  const lower = query.toLowerCase();
-  if (note.title.toLowerCase().includes(lower)) return true;
-  if (note.content.toLowerCase().includes(lower)) return true;
-  return noteTags(note, tagCache).some((tag) =>
-    tag.toLowerCase().includes(lower),
-  );
 }
 
 function makeIcon(className, glyph) {
@@ -46,8 +38,20 @@ function makeNoteRow(note, model) {
 
   const name = document.createElement('span');
   name.className = 'tree-note-name';
-  name.textContent = `${note.title || '未命名笔记'}.md`;
-  open.appendChild(name);
+  const result = model.results?.get(note.id);
+  if (result) {
+    const copy = document.createElement('span');
+    copy.className = 'tree-search-copy';
+    appendSegments(name, result.title_segments);
+    name.append('.md');
+    const excerpt = document.createElement('small');
+    appendSegments(excerpt, result.match_in === 'folder' ? result.snippets : result.excerpt_segments);
+    copy.append(name, excerpt);
+    open.appendChild(copy);
+  } else {
+    name.textContent = (note.title || '未命名笔记') + '.md';
+    open.appendChild(name);
+  }
 
   const tags = noteTags(note, tagCache);
   if (tags.length > 0) {
@@ -181,24 +185,22 @@ function makeFolderRow(folder, notes, model) {
  * }} model
  */
 export function renderExplorer(container, model) {
-  const { notes, folders, query, tagCache } = model;
+  const { notes, folders, query } = model;
   const fragment = document.createDocumentFragment();
 
-  const visible = notes.filter((note) => matchesSearch(note, query, tagCache));
-  const rootNotes = visible.filter((note) => !note.folder);
+  const rootNotes = notes.filter((note) => !note.folder);
 
   fragment.appendChild(makeFolderRow('', rootNotes, model));
 
   let renderedFolders = 0;
   for (const folder of folders) {
-    const folderNotes = visible.filter((note) => note.folder === folder);
-    const total = notes.filter((note) => note.folder === folder).length;
+    const folderNotes = notes.filter((note) => note.folder === folder);
     if (query && folderNotes.length === 0) continue;
     renderedFolders += 1;
     fragment.appendChild(makeFolderRow(folder, folderNotes, model));
   }
 
-  if (query && visible.length === 0) {
+  if (query && notes.length === 0) {
     const empty = document.createElement('li');
     empty.className = 'tree-empty is-search-empty';
     empty.textContent = `没有匹配「${query}」的文档`;

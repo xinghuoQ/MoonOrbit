@@ -56,6 +56,7 @@
           <path d="M12.6 12.6 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
         <input id="search-input" type="search" placeholder="搜索标题、正文或标签…" autocomplete="off" aria-label="搜索笔记">
+        <button type="button" id="open-search" title="全局快搜 (Ctrl / ⌘ + K)" aria-label="打开全局快搜" aria-haspopup="dialog">⌘ K</button>
       </div>
 
       <div class="left-actions">
@@ -124,10 +125,12 @@
         <button type="button" data-format="code" title="代码块"><span class="mono">&lt;/&gt;</span></button>
         <span class="format-divider" aria-hidden="true"></span>
         <button type="button" data-format="wikilink" title="插入双链">[[ ]]</button>
+        <button type="button" id="outline-toggle" aria-expanded="false" aria-controls="outline">大纲</button>
         <span class="format-hint">选中文字后点击按钮即可包裹格式</span>
       </div>
 
       <div id="editor-body" class="editor-body" data-mode="split">
+        <nav id="outline" aria-label="文档大纲" hidden></nav>
         <section class="editor-pane" aria-label="Markdown 编辑区">
           <textarea id="editor" spellcheck="false" placeholder="# 开始写作…&#10;&#10;使用 [[双链]] 连接其他笔记，使用 #标签 分类。"></textarea>
         </section>
@@ -135,6 +138,8 @@
           <article id="preview" class="markdown-body"></article>
         </section>
       </div>
+
+      <div id="document-stats" aria-label="文档统计"></div>
 
       <section class="backlinks" aria-label="反向链接">
         <header class="backlinks-head">
@@ -189,6 +194,14 @@
     </aside>
   </div>
 
+  <dialog id="quick-search" aria-label="全局快搜">
+    <header>
+      <input id="quick-query" type="text" role="combobox" aria-label="搜索全部笔记" aria-controls="quick-results" aria-expanded="true" aria-autocomplete="list" placeholder="搜索标题、正文或文件夹…" autocomplete="off" autofocus>
+      <button type="button" aria-label="关闭快搜">Esc</button>
+    </header>
+    <div id="quick-results" role="listbox" aria-label="搜索结果"></div>
+    <footer><span id="quick-count" role="status"></span><span>↑ ↓ 选择　↵ 打开</span></footer>
+  </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./app.js"></script>
 </body>

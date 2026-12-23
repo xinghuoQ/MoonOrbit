@@ -9,6 +9,8 @@ pub struct ParseResult {
   links : Array[WikiLink]
   tags : Array[String]
   aliases : Array[String]
+  headings : Array[HeadingInfo]
+  stats : DocumentStats
 }
 
 ///|
@@ -31,12 +33,28 @@ pub fn parse_markdown(input : String) -> ParseResult {
     frontmatter: true,
     footnotes: true,
     callouts: true,
+    outline: true,
   }
   let (blocks, refs, meta) = parse_document_blocks(input, options)
-  let ctx = EditorContext::new(refs.footnotes, meta.tags)
+  let headings = []
+  let outline = if options.outline {
+    Some({ headings, next_suffix: {}, })
+  } else {
+    None
+  }
+  let ctx = EditorContext::new(refs.footnotes, meta.tags, outline)
   let body = render_compat_blocks(blocks, ctx)
-  let html = meta.html + body + render_footnotes(ctx)
-  { html, links: ctx.links, tags: ctx.tags, aliases: meta.aliases, }
+  let content = body + render_footnotes(ctx)
+  let html = meta.html + content
+  let stats = document_stats(content, headings.length())
+  {
+    html,
+    headings,
+    stats,
+    links: ctx.links,
+    tags: ctx.tags,
+    aliases: meta.aliases,
+  }
 }
 
 ///|
@@ -51,6 +69,7 @@ pub fn render_commonmark(input : String) -> String {
     frontmatter: false,
     footnotes: false,
     callouts: false,
+    outline: false,
   }
   let (blocks, refs, _) = parse_document_blocks(input, options)
   let html = render_commonmark_blocks(blocks, refs)

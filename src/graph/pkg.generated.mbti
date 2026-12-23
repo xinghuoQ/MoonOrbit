@@ -1,8 +1,14 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "moon_orbit/src/graph"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
 pub fn graph_status() -> String
+
+pub fn rank_matches(Array[Note], String, String) -> Array[SearchResult]
 
 // Errors
 
@@ -39,6 +45,7 @@ pub fn Note::with_folder(String, String, String, String) -> Self
 pub struct NoteStore {
   // private fields
 }
+pub fn NoteStore::from_notes(Array[Note]) -> Self
 pub fn NoteStore::get_backlinks(Self, String) -> Array[Note]
 pub fn NoteStore::get_local_graph(Self, String, Int32) -> LocalGraph
 pub fn NoteStore::get_note(Self, String) -> Note?
@@ -55,6 +62,24 @@ pub fn NoteStore::resolve_target(Self, String) -> String?
 pub fn NoteStore::search_notes(Self, String) -> Array[Note]
 pub fn NoteStore::set_note_folder(Self, String, String) -> Bool
 pub fn NoteStore::upsert_note(Self, Note) -> Unit
+
+#derive(@json.ToJson)
+pub struct SearchResult {
+  id : String
+  title : String
+  folder : String
+  score : Int32
+  match_in : String
+  snippets : Array[SearchSegment]
+  title_segments : Array[SearchSegment]
+  excerpt_segments : Array[SearchSegment]
+}
+
+#derive(@json.ToJson)
+pub struct SearchSegment {
+  text : String
+  matched : Bool
+}
 
 // Type aliases
 

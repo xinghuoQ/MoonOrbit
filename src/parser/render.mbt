@@ -268,13 +268,12 @@ fn render_compat_block(node : BlockNode, ctx : EditorContext) -> String {
       "<p>" + render_inline(compat_inline_text(text), ctx, true) + "</p>"
     Heading(level, text) => {
       let tag = level.to_string()
-      "<h" +
-      tag +
-      ">" +
-      render_inline(compat_inline_text(text), ctx, true) +
-      "</h" +
-      tag +
-      ">"
+      let inline = render_inline(compat_inline_text(text), ctx, true)
+      let attr = match ctx.outline {
+        Some(outline) => " id=\"" + escape_attr(outline.add(level, trim_space(visible_text(inline)))) + "\""
+        None => ""
+      }
+      "<h" + tag + attr + ">" + inline + "</h" + tag + ">"
     }
     ThematicBreak => "<hr />"
     CodeBlock(_, literal) =>

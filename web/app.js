@@ -14,6 +14,7 @@ import {
   query_notes_json,
   render_markdown_json,
 } from './bridge.js';
+import { bindQuickSearch } from './search.js';
 import { renderExplorer } from './explorer.js';
 import { createGraphView } from './graph-view.js';
 
@@ -46,6 +47,7 @@ const state = {
   activeId: null,
   depth: 1,
   search: '',
+  results: new Map(),
   viewMode: 'split',
   editorNoteId: null,
   workspace: null,
@@ -54,7 +56,7 @@ const state = {
   allTags: [],
   tagCounts: new Map(),
   activeTag: '',
-  tagMatches: null,
+  filterMatches: null,
   selectedFolder: DEFAULT_FOLDER,
   expandedFolders: new Set(),
   layout: { ...LAYOUT_DEFAULTS },
@@ -93,6 +95,9 @@ const els = {
   editor: $('#editor'),
   previewPane: $('.preview-pane'),
   preview: $('#preview'),
+  outline: $('#outline'),
+  outlineToggle: $('#outline-toggle'),
+  stats: $('#document-stats'),
   backlinkCount: $('#backlink-count'),
   backlinkList: $('#backlink-list'),
   depthSwitch: $('.depth-switch'),
@@ -767,7 +772,9 @@ function createNote(title, options = {}) {
   // A brand-new document should always be visible, even when a tag filter was
   // hiding parts of the vault a moment ago.
   state.activeTag = '';
-  state.tagMatches = null;
+  state.search = '';
+  els.searchInput.value = '';
+  state.filterMatches = null;
   const targetFolder =
     folder === undefined ? currentFolder() : normalizeFolder(folder);
   const finalTitle = exact
@@ -987,7 +994,9 @@ async function importMarkdownFiles(fileList) {
   const folder = currentFolder();
   const imported = [];
   state.activeTag = '';
-  state.tagMatches = null;
+  state.search = '';
+  els.searchInput.value = '';
+  state.filterMatches = null;
   for (const file of files) {
     try {
       const text = await file.text();
@@ -1129,29 +1138,36 @@ function renderTagBar() {
     : '全部';
 }
 
-function refreshQueryState() {
+function runQuery(query, tag = '') {
   let data;
   try {
     data = JSON.parse(
       query_notes_json(
         JSON.stringify({
           notes: notesPayload(),
-          query: '',
-          tag: state.activeTag,
+          query,
+          tag,
         }),
       ),
     );
   } catch (error) {
-    console.warn('MoonBit 标签查询失败。', error);
+    console.warn('MoonBit 搜索失败。', error);
     return;
   }
   if (!data || data.ok !== true) {
     console.warn(
-      'MoonBit 标签查询返回错误。',
+      'MoonBit 搜索返回错误。',
       data && data.error ? data.error : '未知错误',
     );
     return;
   }
+  return data;
+}
+
+function refreshQueryState() {
+  const data = runQuery(state.search, state.activeTag);
+  if (!data) return;
+  state.results = new Map(data.results.map((result) => [result.id, result]));
   state.allTags = Array.isArray(data.tags) ? data.tags : [];
   const counts = new Map();
   if (Array.isArray(data.tag_counts)) {
@@ -1162,7 +1178,7 @@ function refreshQueryState() {
     }
   }
   state.tagCounts = counts;
-  state.tagMatches = state.activeTag
+  state.filterMatches = (state.activeTag || state.search)
     ? new Set(Array.isArray(data.matches) ? data.matches : [])
     : null;
   renderTagBar();
@@ -1176,8 +1192,8 @@ function setActiveTag(tag) {
 }
 
 function renderTree() {
-  const visibleNotes = state.tagMatches
-    ? state.notes.filter((note) => state.tagMatches.has(note.id))
+  const visibleNotes = state.filterMatches
+    ? state.notes.filter((note) => state.filterMatches.has(note.id))
     : state.notes;
 
   renderExplorer(els.folderTree, {
@@ -1188,6 +1204,7 @@ function renderTree() {
     expanded: state.expandedFolders,
     tagCache: state.tagCache,
     query: state.search,
+    results: state.search ? state.results : null,
     callbacks: {
       onOpenNote: selectNote,
       onDeleteNote: deleteNote,
@@ -1198,10 +1215,8 @@ function renderTree() {
     },
   });
 
-  if (state.activeTag) {
+  if (state.activeTag || state.search) {
     els.noteCount.textContent = `${visibleNotes.length} / ${state.notes.length}`;
-  } else if (state.search) {
-    els.noteCount.textContent = `${state.notes.length} 篇 · 搜索中`;
   } else {
     els.noteCount.textContent = String(state.notes.length);
   }
@@ -1248,6 +1263,7 @@ function computeAndRender() {
 
   renderTree();
   renderPreview(data.active_render.html);
+  renderDocumentInfo(data.active_render);
   renderBacklinks(data.backlinks || []);
   renderUnresolved(data.unresolved_links || []);
   graphView.setLayout(layout, { preserveView });
@@ -1317,6 +1333,47 @@ function renderBacklinks(backlinks) {
   }
 
   els.backlinkList.replaceChildren(fragment);
+}
+
+function scrollPreview(target) {
+  for (let parent = target.parentElement; parent && parent !== els.preview;
+       parent = parent.parentElement) {
+    if (parent.matches('details')) parent.open = true;
+  }
+  const pane = els.previewPane;
+  const offset = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+  pane.scrollTo({
+    top: pane.scrollTop + offset - 24,
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'instant' : 'smooth',
+  });
+}
+
+function setOutline(open) {
+  els.outline.hidden = !open;
+  els.outlineToggle.setAttribute('aria-expanded', String(open));
+}
+
+function renderDocumentInfo({ headings, stats }) {
+  els.stats.textContent = stats.words + ' 字　·　' + stats.heading_count + ' 个标题　·　预计阅读 ' + stats.reading_minutes + ' 分钟';
+  els.outlineToggle.disabled = !headings.length;
+  if (!headings.length) setOutline(false);
+  const items = document.createDocumentFragment();
+  for (const { level, text, id } of headings) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.style.paddingInlineStart = (12 + (level - 1) * 14) + 'px';
+    button.textContent = text || '未命名标题';
+    button.addEventListener('click', () => {
+      setOutline(false);
+      if (state.viewMode === 'edit') setViewMode('split');
+      const target = els.preview.querySelector('h' + level + '#' + CSS.escape(id));
+      if (target) scrollPreview(target);
+      els.outlineToggle.focus({ preventScroll: true });
+    });
+    items.append(button);
+  }
+  els.outline.replaceChildren(items);
 }
 
 function renderPreview(html) {
@@ -1436,10 +1493,17 @@ function activateGraphNode(node) {
 // ---------------------------------------------------------------------------
 
 function bindEvents() {
-  els.searchInput.addEventListener('input', () => {
-    state.search = els.searchInput.value.trim();
-    renderTree();
+  els.outlineToggle.addEventListener('click', () => setOutline(els.outline.hidden));
+  document.addEventListener('pointerdown', (event) => {
+    if (!els.outline.hidden && !els.outline.contains(event.target) && !els.outlineToggle.contains(event.target)) {
+      setOutline(false);
+    }
   });
+  els.searchInput.addEventListener('input', debounce(() => {
+    state.search = els.searchInput.value.trim();
+    refreshQueryState();
+    renderTree();
+  }, 120));
 
   els.folderTree.addEventListener('click', (event) => {
     if (event.target.closest('button')) return;
@@ -1477,7 +1541,7 @@ function bindEvents() {
     state.editorNoteId = null;
     state.graphSignature = null;
     state.activeTag = '';
-    state.tagMatches = null;
+    state.filterMatches = null;
     state.selectedFolder = SAMPLE_EXPANDED_FOLDER;
     state.expandedFolders = new Set(state.folders);
     els.searchInput.value = '';
@@ -1553,17 +1617,7 @@ function bindEvents() {
       if (!/^#(?:fn-\d+|fnref-\d+-\d+)$/.test(hash)) return;
       const target = els.preview.querySelector(hash);
       if (!target) return;
-      for (let parent = target.parentElement; parent && parent !== els.preview;
-           parent = parent.parentElement) {
-        if (parent.matches('details')) parent.open = true;
-      }
-      const pane = els.previewPane;
-      const offset = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
-      pane.scrollTo({
-        top: pane.scrollTop + offset - 24,
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 'instant' : 'smooth',
-      });
+      scrollPreview(target);
       return;
     }
     const link = event.target.closest('a.wiki-link');
@@ -1609,11 +1663,24 @@ function bindEvents() {
 }
 
 function bindGlobalShortcuts() {
+  const dialog = $('#quick-search');
+  const openQuickSearch = bindQuickSearch(runQuery, selectNote);
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !els.outline.hidden) {
+      setOutline(false);
+      els.outlineToggle.focus();
+      return;
+    }
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     if (event.defaultPrevented) return;
     const key = event.key.toLowerCase();
-    if (key === 's') {
+    if (key === 'k') {
+      event.preventDefault();
+      setOutline(false);
+      openQuickSearch();
+    } else if (dialog.open) {
+      return;
+    } else if (key === 's') {
       event.preventDefault();
       exportActiveNote();
     } else if (key === 'n') {

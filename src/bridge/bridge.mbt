@@ -66,6 +66,8 @@ fn render_result_to_json(
 ) -> Json {
   {
     "html": result.html,
+    "headings": @json.ToJson::to_json(result.headings),
+    "stats": @json.ToJson::to_json(result.stats),
     "links": links_to_json(result.links, store),
     "tags": strings_to_json(result.tags),
   }
@@ -419,12 +421,7 @@ fn compute_workspace(request_json : String) -> Result[Json, String] {
   }
 
   // Build a fresh, stateless store for this request.
-  let store = @graph.NoteStore::new()
-  let mut i = 0
-  while i < notes.length() {
-    store.upsert_note(notes[i])
-    i += 1
-  }
+  let store = @graph.NoteStore::from_notes(notes)
 
   let active_note = match store.get_note(active_id) {
     Some(note) => note
@@ -584,12 +581,7 @@ fn query_notes(request_json : String) -> Result[Json, String] {
     Err(message) => return Err(message)
   }
 
-  let store = @graph.NoteStore::new()
-  let mut i = 0
-  while i < notes.length() {
-    store.upsert_note(notes[i])
-    i += 1
-  }
+  let store = @graph.NoteStore::from_notes(notes)
 
   let searched = store.search_notes(query_text)
   let matches : Array[@graph.Note] = if tag_text.trim().to_owned() == "" {
@@ -612,6 +604,9 @@ fn query_notes(request_json : String) -> Result[Json, String] {
     "ok": true,
     "error": @json.null,
     "matches": note_ids_to_json(matches),
+    "results": @json.ToJson::to_json(
+      @graph.rank_matches(matches, query_text, tag_text),
+    ),
     "tags": strings_to_json(tags),
     "tag_counts": tag_counts_to_json(store, tags),
   })
@@ -627,10 +622,11 @@ fn query_notes(request_json : String) -> Result[Json, String] {
 ///
 /// The response is
 /// `{"ok":true,"error":null,"matches":["id",...],"tags":["tag",...],
-/// "tag_counts":[{"tag":"...","count":1},...]}`, where `matches` preserves
+/// "tag_counts":[{"tag":"...","count":1},...],"results":[...]}`, where `matches` preserves
 /// vault insertion order and `tags` lists every distinct tag in the vault,
-/// sorted. `tag_counts` reports how many notes carry each tag. Malformed input
-/// returns the standard failure envelope and never panics.
+/// sorted. Ranked results include highlighted segments for the best field,
+/// title and body excerpt. `tag_counts` reports how many notes carry each tag.
+/// Malformed input returns the standard failure envelope and never panics.
 #export_name("query_notes_json")
 pub fn query_notes_json(request_json : String) -> String {
   match query_notes(request_json) {

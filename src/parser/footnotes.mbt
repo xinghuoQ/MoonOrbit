@@ -1,6 +1,7 @@
 ///|
 /// One render owns the numbering, including references in nested blocks.
 priv struct EditorContext {
+  outline : Outline?
   links : Array[WikiLink]
   tags : Array[String]
   definitions : Map[String, String]
@@ -14,8 +15,10 @@ priv struct EditorContext {
 fn EditorContext::new(
   definitions : Map[String, String],
   tags : Array[String],
+  outline : Outline?,
 ) -> EditorContext {
   {
+    outline,
     links: [],
     tags,
     definitions,

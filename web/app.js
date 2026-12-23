@@ -99,6 +99,7 @@ const els = {
   outline: $('#outline'),
   outlineToggle: $('#outline-toggle'),
   stats: $('#document-stats'),
+  timing: $('#engine-timing'),
   backlinkCount: $('#backlink-count'),
   backlinkList: $('#backlink-list'),
   depthSwitch: $('.depth-switch'),
@@ -1142,18 +1143,32 @@ function renderTagBar() {
     : '全部';
 }
 
+// Measure only synchronous MoonBit calls, excluding host JSON and DOM work.
+const timing = { workspace: '—', query: '—' };
+
+function callEngine(kind, run, request) {
+  const input = JSON.stringify(request);
+  const start = performance.now();
+  const output = run(input);
+  timing[kind] = (performance.now() - start).toFixed(1);
+  const data = JSON.parse(output);
+  const layout = kind === 'workspace' ? data.layout : state.workspace?.layout;
+  const mode = layout?.mode === 'global' ? '整库' : '局部';
+  els.timing.textContent = `MoonBit · ${timing.workspace} ms`;
+  const details = [
+    `工作区计算 ${timing.workspace} ms`,
+    `最近检索 ${timing.query} ms`,
+    `${mode}图谱 · ${layout?.nodes.length ?? 0} 节点 · ${layout?.edges.length ?? 0} 条边`,
+  ].join('\n');
+  els.timing.title = details;
+  els.timing.setAttribute('aria-label', details);
+  return data;
+}
+
 function runQuery(query, tag = '') {
   let data;
   try {
-    data = JSON.parse(
-      query_notes_json(
-        JSON.stringify({
-          notes: notesPayload(),
-          query,
-          tag,
-        }),
-      ),
-    );
+    data = callEngine('query', query_notes_json, { notes: notesPayload(), query, tag });
   } catch (error) {
     console.warn('MoonBit 搜索失败。', error);
     return;
@@ -1243,7 +1258,7 @@ function computeAndRender() {
 
   let data;
   try {
-    data = JSON.parse(compute_workspace_json(JSON.stringify(request)));
+    data = callEngine('workspace', compute_workspace_json, request);
   } catch (error) {
     showEngineError(error);
     return;

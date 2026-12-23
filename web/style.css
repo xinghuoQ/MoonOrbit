@@ -1264,7 +1264,12 @@ body.is-resizing * {
   white-space: nowrap;
 }
 
-#document-stats {
+.document-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
   padding: 6px 18px;
   border-top: 1px solid var(--line);
   background: var(--panel-soft);
@@ -1272,6 +1277,29 @@ body.is-resizing * {
   font-size: 12px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+#engine-timing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: help;
+}
+
+#engine-timing::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 #outline-toggle[aria-expanded="true"] { color: var(--accent-deep); background: var(--accent-soft); }

@@ -51,13 +51,13 @@ function buildDefs() {
     r: '78%',
   });
   gradient.appendChild(
-    svgEl('stop', { offset: '0%', 'stop-color': '#9dbcff' }),
+    svgEl('stop', { offset: '0%', class: 'moon-start' }),
   );
   gradient.appendChild(
-    svgEl('stop', { offset: '55%', 'stop-color': '#4a7dff' }),
+    svgEl('stop', { offset: '55%', class: 'moon-mid' }),
   );
   gradient.appendChild(
-    svgEl('stop', { offset: '100%', 'stop-color': '#2f63e8' }),
+    svgEl('stop', { offset: '100%', class: 'moon-end' }),
   );
   defs.appendChild(gradient);
 

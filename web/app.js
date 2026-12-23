@@ -28,6 +28,7 @@ const RESIZE_DEBOUNCE_MS = 180;
 const SAMPLE_EXPANDED_FOLDER = '01-快速开始';
 const LAYOUT_STORAGE_KEY = 'moonorbit.layout.v1';
 const LAYOUT_DEFAULTS = Object.freeze({
+  syncScroll: true,
   leftWidth: 286,
   rightWidth: 380,
   leftCollapsed: false,
@@ -93,6 +94,8 @@ const els = {
   viewSwitch: $('.view-switch'),
   formatBar: $('.format-bar'),
   editorBody: $('#editor-body'),
+  theme: $('#theme-toggle'),
+  sync: $('#scroll-sync'),
   editor: $('#editor'),
   previewPane: $('.preview-pane'),
   preview: $('#preview'),
@@ -177,6 +180,7 @@ function readStoredLayout() {
         RIGHT_WIDTH_MAX,
         LAYOUT_DEFAULTS.rightWidth,
       ),
+      syncScroll: data.syncScroll !== false,
       leftCollapsed: data.leftCollapsed === true,
       rightCollapsed: data.rightCollapsed === true,
     };
@@ -1478,10 +1482,41 @@ function applyFormat(action) {
 // View state
 // ---------------------------------------------------------------------------
 
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  els.theme.setAttribute('aria-pressed', String(dark));
+  els.theme.title = dark ? '切换到纸白主题' : '切换到月夜主题';
+}
+
+function updateSyncButton() {
+  els.sync.disabled = state.viewMode !== 'split';
+  els.sync.setAttribute('aria-pressed', String(state.layout.syncScroll && !els.sync.disabled));
+  els.sync.title = els.sync.disabled ? '仅在分屏对照时可用' : '按阅读进度同步编辑与预览';
+}
+
+// Ignore only the scroll offset we wrote. A new gesture at a different
+// offset takes over immediately, even before the next animation frame.
+const appliedScroll = new WeakMap();
+
+function syncScroll(source, target) {
+  const expected = appliedScroll.get(source);
+  appliedScroll.delete(source);
+  if (expected === source.scrollTop || state.viewMode !== 'split' || !state.layout.syncScroll) return;
+  const range = source.scrollHeight - source.clientHeight;
+  const targetRange = target.scrollHeight - target.clientHeight;
+  if (range <= 0 || targetRange <= 0) return;
+  const progress = Math.max(0, Math.min(1, source.scrollTop / range));
+  const next = targetRange * progress;
+  if (Math.abs(target.scrollTop - next) < 0.5) return;
+  target.scrollTop = next;
+  appliedScroll.set(target, target.scrollTop);
+}
+
 function setViewMode(mode) {
   const allowed = ['split', 'edit', 'preview'];
   state.viewMode = allowed.includes(mode) ? mode : 'split';
   els.editorBody.dataset.mode = state.viewMode;
+  updateSyncButton();
   for (const button of els.viewSwitch.querySelectorAll('button[data-mode]')) {
     const isActive = button.dataset.mode === state.viewMode;
     button.classList.toggle('is-active', isActive);
@@ -1514,6 +1549,23 @@ function activateGraphNode(node) {
 // ---------------------------------------------------------------------------
 
 function bindEvents() {
+  const root = document.documentElement;
+  setTheme(root.dataset.theme === 'dark');
+  els.theme.addEventListener('click', () => {
+    setTheme(root.dataset.theme !== 'dark');
+    try {
+      window.localStorage.setItem('moonorbit.theme.v1', root.dataset.theme);
+    } catch (error) {
+      console.warn('主题偏好仅在本次会话生效。', error);
+    }
+  });
+  els.sync.addEventListener('click', () => {
+    state.layout.syncScroll = !state.layout.syncScroll;
+    updateSyncButton();
+    persistLayout();
+  });
+  els.editor.addEventListener('scroll', () => syncScroll(els.editor, els.previewPane), { passive: true });
+  els.previewPane.addEventListener('scroll', () => syncScroll(els.previewPane, els.editor), { passive: true });
   els.outlineToggle.addEventListener('click', () => setOutline(els.outline.hidden));
   document.addEventListener('pointerdown', (event) => {
     if (!els.outline.hidden && !els.outline.contains(event.target) && !els.outlineToggle.contains(event.target)) {

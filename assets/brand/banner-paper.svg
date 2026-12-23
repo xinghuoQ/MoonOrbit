@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">MoonOrbit · 月轨</title>
+  <desc id="desc">Local-first Markdown and knowledge graph. Two linked nodes orbit a blue moon.</desc>
+  <rect width="1200" height="360" rx="24" fill="#fbf8f1"/>
+  <g fill="none" stroke="#dbe3f4" stroke-width="1.5" transform="translate(237 180) rotate(-24)">
+    <ellipse rx="272" ry="114"/>
+    <ellipse rx="415" ry="164"/>
+    <ellipse rx="580" ry="230" stroke-dasharray="3 7"/>
+    <circle cx="-219" cy="-67.6" r="5" fill="#2656cd"/>
+    <circle cx="219" cy="-67.6" r="6" fill="#b8862f"/>
+    <circle cx="185" cy="146.8" r="4" fill="#2656cd"/>
+  </g>
+  <g transform="translate(1200 382) rotate(-30)" stroke="#dbe3f4" fill="none" stroke-width="1.5">
+    <ellipse rx="337" ry="173"/>
+    <ellipse rx="470" ry="224" stroke-dasharray="3 7"/>
+    <ellipse rx="245" ry="114"/>
+    <circle cx="-130" cy="-159.6" r="5" fill="#2656cd"/>
+  </g>
+  <path d="M99 71h10m-5-5v10m504 217h12m-6-6v12m511-211h18m-9-9v18M74 299h12m-6-6v12M832 47h8m-4-4v8" stroke="#2656cd" stroke-width="2"/>
+  <path d="M169 45h.1M55 153h.1M334 310h.1M478 82h.1M744 303h.1M1018 59h.1M1164 211h.1M957 287h.1M535 42h.1M394 253h.1M666 66h.1" stroke="#b8862f" stroke-width="4" stroke-linecap="round"/>
+  <g transform="translate(237 180) scale(1.14)">
+  <g transform="rotate(-24)">
+    <ellipse rx="111" ry="39" fill="none" stroke="#548bf2" stroke-width="7"/>
+    <circle r="75" fill="#2f63e8"/>
+    <path fill="#689aff" d="M-75 0A75 75 0 0 1 55-51A84 84 0 0 1-68 32A75 75 0 0 1-75 0Z"/>
+    <path fill="#cce4ff" d="M-75 0A75 75 0 0 1 28-69A78 78 0 0 1-75 0Z"/>
+    <path d="M-111 0a111 39 0 0 0 222 0" fill="none" stroke="#16378c" stroke-width="11"/>
+    <path d="M-111 0a111 39 0 0 0 222 0" fill="none" stroke="#e2f3ff" stroke-width="6"/>
+    <circle cx="-102" cy="15" r="12" fill="#90b7ff" stroke="#16378c" stroke-width="5"/>
+    <circle cx="98" cy="-18" r="13" fill="#f3c778" stroke="#16378c" stroke-width="5"/>
+  </g>
+  </g>
+  <!-- Hand-drawn wordmark, independent of installed fonts. -->
+  <g transform="translate(412 104)" fill="none" stroke="#182232" stroke-width="14" stroke-linejoin="round">
+    <path d="M0 100V4L42 68 84 4V100"/>
+    <circle cx="142" cy="64" r="31"/>
+    <circle cx="225" cy="64" r="31"/>
+    <path d="M280 100V29M280 64C280 25 336 19 336 60V100"/>
+    <g stroke="#2656cd">
+      <circle cx="410" cy="52" r="44"/>
+      <path d="M481 100V29M481 67Q481 33 516 33M536 0V64M621 29V100M655 10V74Q655 96 681 93M635 36H681"/>
+      <circle cx="567" cy="64" r="31"/>
+      <circle cx="621" cy="7" r="9" fill="#b8862f" stroke="none"/>
+    </g>
+  </g>
+  <text x="408" y="262" fill="#182232" font-family="Arial, Helvetica, sans-serif" font-size="33" letter-spacing="1">Local-first Markdown &amp; knowledge graph</text>
+</svg>

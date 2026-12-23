@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -128 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">MoonOrbit · 月轨</title>
+  <g transform="rotate(-24)">
+    <ellipse rx="111" ry="39" fill="none" stroke="#548bf2" stroke-width="7"/>
+    <circle r="75" fill="#2f63e8"/>
+    <path fill="#689aff" d="M-75 0A75 75 0 0 1 55-51A84 84 0 0 1-68 32A75 75 0 0 1-75 0Z"/>
+    <path fill="#cce4ff" d="M-75 0A75 75 0 0 1 28-69A78 78 0 0 1-75 0Z"/>
+    <path d="M-111 0a111 39 0 0 0 222 0" fill="none" stroke="#16378c" stroke-width="11"/>
+    <path d="M-111 0a111 39 0 0 0 222 0" fill="none" stroke="#e2f3ff" stroke-width="6"/>
+    <circle cx="-102" cy="15" r="12" fill="#90b7ff" stroke="#16378c" stroke-width="5"/>
+    <circle cx="98" cy="-18" r="13" fill="#f3c778" stroke="#16378c" stroke-width="5"/>
+  </g>
+</svg>

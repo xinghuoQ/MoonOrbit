@@ -1,6 +1,11 @@
-# MoonOrbit · 月轨 v1.1.0
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/banner-moonlit.svg">
+    <img src="./assets/brand/banner-paper.svg" width="100%" alt="MoonOrbit · 月轨">
+  </picture>
+</h1>
 
-**用 MoonBit 编写的本地双链 Markdown 编辑器与知识图谱引擎**
+<p align="center"><strong>月轨 v1.1.0 · 用 MoonBit 编写的本地双链 Markdown 编辑器与知识图谱引擎</strong></p>
 
 `CommonMark 0.31.2 · 652 / 652（100%）` · `317 unit tests（JS & Wasm-GC）` · [MIT](./LICENSE) & [BSD-3-Clause](./THIRD_PARTY_LICENSES.md) · `Zero npm dependencies`
 

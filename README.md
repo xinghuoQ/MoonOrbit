@@ -4,7 +4,7 @@
 
 **A dual-link Markdown editor and local graph engine written in MoonBit.**
 
-`MoonBit` · `CommonMark 0.31.2 · 652 / 652（100%）` · `251 unit tests` · `0BSD License` · `Zero npm dependencies`
+`MoonBit` · `CommonMark 0.31.2 · 652 / 652（100%）` · `251 unit tests` · [原创源码 0BSD](./LICENSE) · [WHATWG 实体表 BSD-3-Clause](./THIRD_PARTY_LICENSES.md) · `Zero npm dependencies`
 
 ---
 
@@ -297,7 +297,8 @@ MoonOrbit/
 ├── moon.mod                     # MoonBit module manifest (version 1.0.0)
 ├── PRD.md                       # product requirements
 ├── README.md                    # this document
-├── LICENSE                      # 0BSD
+├── LICENSE                      # original code (0BSD)
+├── THIRD_PARTY_LICENSES.md       # full WHATWG entity table notice (BSD-3-Clause)
 ├── cmd/main/                    # tiny CLI smoke entry
 ├── src/
 │   ├── parser/                  # two-phase CommonMark + GFM + wikilinks/tags
@@ -307,7 +308,7 @@ MoonOrbit/
 │   │   ├── inline.mbt           # wikilink/tag scanning + compat inline render
 │   │   ├── inline_commonmark.mbt# CommonMark inline constructs
 │   │   ├── inline_emphasis.mbt  # emphasis delimiter resolution
-│   │   ├── entities.mbt         # HTML5 named/numeric character references
+│   │   ├── entities.mbt         # WHATWG table (BSD-3-Clause) + decoder (0BSD)
 │   │   ├── render.mbt           # CommonMark spec + GFM/wikilink rendering
 │   │   └── parser.mbt           # parse_markdown / render_commonmark
 │   ├── graph/                   # NoteStore, backlinks, local BFS
@@ -336,7 +337,7 @@ MoonOrbit/
 
 - **100% 原创实现**：本项目的 Markdown 解析器、双链 / 标签提取、笔记图谱模型、局部子图遍历、2D 布局算法与前端交互，均为原创 MoonBit / JavaScript 代码；**没有移植、复制或改写任何第三方 Markdown 解析器源码**。
 - **规范参照**：语法与输出行为参照公开标准 **CommonMark 0.31.2** 与 **GitHub Flavored Markdown（GFM）** 规范；规范仅用于定义输入 / 输出契约，实现代码独立编写。
-- **实体表数据来源**：`src/parser/entities.mbt` 中的 HTML5 命名字符实体表基于公开标准 **WHATWG HTML Standard** 的 `entities.json` 清单生成。它是标准数据，不包含第三方解析器代码。
+- **实体表数据来源**：[src/parser/entities.mbt](./src/parser/entities.mbt) 中的 HTML5 命名字符实体表由 WHATWG HTML Standard 的 [entities.json](https://html.spec.whatwg.org/entities.json) 生成，表数据遵循[上游 BSD-3-Clause 许可](https://github.com/whatwg/html/blob/main/LICENSE)。查找与解码逻辑由 MoonOrbit 独立编写，遵循 0BSD。文件头与 [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) 均完整保留了上游版权声明、三条许可条件和免责声明。
 - **灵感致谢（非代码来源）**：[MarkText](https://github.com/marktext/marktext) 的实时预览排版体验、[Obsidian](https://obsidian.md/) 的双链与局部图谱交互。
 - **语言与工具链**：[MoonBit](https://www.moonbitlang.com/) 语言、标准库与 JS 后端。
 
@@ -393,9 +394,9 @@ MoonOrbit/
 
 ## 开源协议 · License
 
-本项目采用 **0BSD（BSD Zero Clause License）** 发布。这是 OSI 认证的最宽松开源协议之一：允许任意使用、复制、修改、商用与分发，且**免除保留版权声明与许可声明的义务**。软件按“原样”提供，不附带任何明示或默示担保。完整文本见 [LICENSE](./LICENSE)。
+MoonOrbit 原创源码采用 [0BSD](./LICENSE)。[src/parser/entities.mbt](./src/parser/entities.mbt) 中的 WHATWG 实体表数据遵循 **BSD-3-Clause**，0BSD 不免除该表的声明保留义务。再分发含该表的源码时，须保留版权声明、三条许可条件和免责声明。以二进制形式再分发时，须在随附文档或其他材料中提供这些内容。完整声明见文件头和 [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md)。
 
-Released under the **0BSD License (BSD Zero Clause License)**: free to use, modify, distribute and sell, with no obligation to retain copyright or license notices. See [LICENSE](./LICENSE) for the full text.
+MoonOrbit’s original code is licensed under [0BSD](./LICENSE). The WHATWG entity table data in [src/parser/entities.mbt](./src/parser/entities.mbt) is covered by **BSD-3-Clause**. Its notice requirements still apply. The file header and [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) both include the full copyright notice, conditions and disclaimer.
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## WHATWG HTML Standard · BSD-3-Clause
 
-[实体表](./src/parser/entities.mbt) 中的 `html5_entity_names` 和 `html5_entity_values` 数据由 WHATWG 的 HTML 命名字符引用清单生成。MoonOrbit 原创代码的 [0BSD](./LICENSE) 许可不免除再分发该表时保留或随附下列声明的义务。
+[实体表](./src/parser/entities.mbt) 中的 `html5_entity_names` 和 `html5_entity_values` 数据由 WHATWG 的 HTML 命名字符引用清单生成。MoonOrbit 原创代码的 [MIT License](./LICENSE)不免除再分发该表时保留或随附下列声明的义务。
 
 - 数据来源：[entities.json](https://html.spec.whatwg.org/entities.json)
 - 上游许可：[WHATWG HTML Standard LICENSE](https://github.com/whatwg/html/blob/main/LICENSE)

@@ -2,7 +2,7 @@
 // https://html.spec.whatwg.org/entities.json
 // Upstream license: https://github.com/whatwg/html/blob/main/LICENSE
 // BSD-3-Clause applies to the html5_entity_names and html5_entity_values data.
-// MoonOrbit's 0BSD license for original code does not waive the obligation
+// MoonOrbit's MIT License for original code does not waive the obligation
 // to retain or reproduce the following notice when redistributing the table.
 //
 // Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).

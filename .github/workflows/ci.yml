@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Show toolchain versions
+        run: |
+          moon --version
+          node --version
+
+      - name: Verify zero tracked build artifacts
+        run: |
+          tracked="$(git ls-files -ci --exclude-standard)"
+          if [ -n "$tracked" ]; then
+            echo "Found tracked ignored files:"
+            echo "$tracked"
+            exit 1
+          fi
+
+      - name: Check formatting
+        run: moon fmt --check
+
+      - name: Type-check with zero warnings
+        run: moon check --deny-warn
+
+      - name: Run unit tests (JS target)
+        run: moon test
+
+      - name: Run unit tests (Wasm-GC target)
+        run: moon test --target wasm-gc
+
+      - name: Run CLI showcase (JS and Wasm-GC)
+        run: |
+          moon run cmd/main
+          moon run cmd/main --target wasm-gc
+
+      - name: Build Wasm-GC release artifacts
+        run: bash ./scripts/build-wasm.sh
+
+      - name: Run CommonMark 0.31.2 strict spec suite (652/652)
+        run: node scripts/check-commonmark-spec.mjs --strict
+
+      - name: Run JS bridge & web module integration checks
+        run: node scripts/test-bridge.mjs

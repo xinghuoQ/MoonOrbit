@@ -40,7 +40,7 @@ fn links_to(ids : Array[String]) -> String {
 }
 
 ///|
-fn ring_id(prefix : String, index : Int) -> String {
+fn ring_id(prefix : String, index : Int32) -> String {
   if index < 10 {
     prefix + "0" + index.to_string()
   } else {
@@ -65,8 +65,8 @@ fn make_star_graph(leaves : Array[String]) -> @graph.LocalGraph {
 /// nodes, and those first-hop nodes link out to `outer_count` second-hop
 /// nodes. Every outer node is reachable as long as `inner_count > 0`.
 fn make_layered_graph(
-  inner_count : Int,
-  outer_count : Int,
+  inner_count : Int32,
+  outer_count : Int32,
 ) -> @graph.LocalGraph {
   let inner_ids : Array[String] = []
   let mut i = 0
@@ -85,7 +85,8 @@ fn make_layered_graph(
   while outer_index < outer_count {
     if inner_count > 0 {
       let owner = outer_index % inner_count
-      inner_contents[owner] = inner_contents[owner] + ("[[" + ring_id("o", outer_index) + "]] ")
+      inner_contents[owner] = inner_contents[owner] +
+        ("[[" + ring_id("o", outer_index) + "]] ")
     }
     outer_index += 1
   }
@@ -133,16 +134,7 @@ fn make_positioned(
   y : Double,
   radius : Double,
 ) -> PositionedNode {
-  {
-    id: id,
-    title: id,
-    exists: true,
-    hop: 1,
-    tags: [],
-    x: x,
-    y: y,
-    radius: radius,
-  }
+  { id, title: id, exists: true, hop: 1, tags: [], x, y, radius, }
 }
 
 // ---------------------------------------------------------------------------
@@ -420,10 +412,7 @@ test "edge endpoints match their node coordinates" {
 
 ///|
 test "self-loop edge collapses to the node coordinate" {
-  let store = make_store([
-    make_note("center", "[[a]]"),
-    make_note("a", "[[a]]"),
-  ])
+  let store = make_store([make_note("center", "[[a]]"), make_note("a", "[[a]]")])
   let graph = store.get_local_graph("center", 1)
   let layout = compute_layout(graph, 600.0, 400.0)
   let a = find_node(layout, "a")
@@ -580,7 +569,7 @@ fn make_titled_star_graph(titles : Array[String]) -> @graph.LocalGraph {
 
 ///|
 /// Smallest pairwise distance between two nodes on the given hop.
-fn min_hop_distance(layout : GraphLayout, hop : Int) -> Double {
+fn min_hop_distance(layout : GraphLayout, hop : Int32) -> Double {
   let points : Array[PositionedNode] = []
   let mut i = 0
   while i < layout.nodes.length() {
@@ -650,12 +639,8 @@ test "portrait layout keeps every node inside the canvas" {
 ///|
 test "long titles reserve enough chord between neighbours" {
   let titles : Array[String] = [
-    "这是一个很长的标题",
-    "另一个同样很长的标题",
-    "第三个长标题文本",
-    "第四个长标题内容",
-    "第五个长标题名称",
-    "第六个长标题记录",
+    "这是一个很长的标题", "另一个同样很长的标题", "第三个长标题文本",
+    "第四个长标题内容", "第五个长标题名称", "第六个长标题记录",
   ]
   let layout = compute_layout(make_titled_star_graph(titles), 420.0, 860.0)
   let smallest = min_hop_distance(layout, 1)
@@ -689,7 +674,7 @@ test "overlap checker flags intersecting node circles" {
     center_id: "a",
     width: 100.0,
     height: 100.0,
-    nodes: nodes,
+    nodes,
     edges: [],
   }
   assert_true(has_node_overlap(layout))
@@ -705,7 +690,7 @@ test "overlap checker accepts separated node circles" {
     center_id: "a",
     width: 100.0,
     height: 100.0,
-    nodes: nodes,
+    nodes,
     edges: [],
   }
   assert_false(has_node_overlap(layout))

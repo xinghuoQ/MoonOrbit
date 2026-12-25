@@ -44,11 +44,7 @@ fn nodes_text(graph : LocalGraph) -> String {
   let mut i = 0
   while i < graph.nodes.length() {
     let node = graph.nodes[i]
-    let marker = if node.exists {
-      "+"
-    } else {
-      "-"
-    }
+    let marker = if node.exists { "+" } else { "-" }
     parts.push(node.id + "@" + node.hop.to_string() + marker)
     i += 1
   }
@@ -102,10 +98,7 @@ test "upsert with same id replaces note without duplicating" {
     Some(note) => assert_eq(note.title, "New")
     None => assert_true(false)
   }
-  assert_eq(
-    join_strings(store.get_outgoing_links("a"), ","),
-    "ghost:Beta",
-  )
+  assert_eq(join_strings(store.get_outgoing_links("a"), ","), "ghost:Beta")
 }
 
 ///|
@@ -153,23 +146,15 @@ test "outgoing links for unknown note are empty" {
 ///|
 test "unresolved links are deduplicated and sorted" {
   let store = NoteStore::new()
-  store.upsert_note(
-    make_note("a", "Alpha", "[[Zed]] [[Alpha Ghost]] [[Zed]]"),
-  )
-  assert_eq(
-    join_strings(store.get_unresolved_links(), ","),
-    "Alpha Ghost,Zed",
-  )
+  store.upsert_note(make_note("a", "Alpha", "[[Zed]] [[Alpha Ghost]] [[Zed]]"))
+  assert_eq(join_strings(store.get_unresolved_links(), ","), "Alpha Ghost,Zed")
 }
 
 ///|
 test "unresolved ghost link disappears once target is created" {
   let store = NoteStore::new()
   store.upsert_note(make_note("a", "Alpha", "[[Future]]"))
-  assert_eq(
-    join_strings(store.get_outgoing_links("a"), ","),
-    "ghost:Future",
-  )
+  assert_eq(join_strings(store.get_outgoing_links("a"), ","), "ghost:Future")
   assert_eq(join_strings(store.get_unresolved_links(), ","), "Future")
   store.upsert_note(make_note("f", "Future", ""))
   assert_eq(join_strings(store.get_outgoing_links("a"), ","), "f")
@@ -208,10 +193,7 @@ test "removing a note turns its backlinks into ghosts" {
   store.upsert_note(make_note("a", "Alpha", "[[Beta]]"))
   assert_true(store.remove_note("b"))
   assert_eq(join_strings(store.get_unresolved_links(), ","), "Beta")
-  assert_eq(
-    join_strings(store.get_outgoing_links("a"), ","),
-    "ghost:Beta",
-  )
+  assert_eq(join_strings(store.get_outgoing_links("a"), ","), "ghost:Beta")
 }
 
 // ---------------------------------------------------------------------------
@@ -383,10 +365,7 @@ test "real note ids may use the reserved prefix without becoming unresolved" {
   store.upsert_note(make_note("ghost:Notes", "Notes", ""))
   store.upsert_note(make_note("a", "A", "[[Notes]]"))
   assert_eq(store.get_unresolved_links().length(), 0)
-  assert_eq(
-    join_strings(store.get_outgoing_links("a"), ","),
-    "ghost:Notes",
-  )
+  assert_eq(join_strings(store.get_outgoing_links("a"), ","), "ghost:Notes")
   assert_eq(note_ids_text(store.get_backlinks("ghost:Notes")), "a")
   let graph = store.get_local_graph("a", 1)
   assert_eq(nodes_text(graph), "a@0+,ghost:Notes@1+")
@@ -400,10 +379,7 @@ test "ghost ids avoid colliding with real note ids" {
   store.upsert_note(make_note("ghost:G", "Real", ""))
   store.upsert_note(make_note("a", "A", "[[G]]"))
   assert_eq(join_strings(store.get_unresolved_links(), ","), "G")
-  assert_eq(
-    join_strings(store.get_outgoing_links("a"), ","),
-    "ghost:G:2",
-  )
+  assert_eq(join_strings(store.get_outgoing_links("a"), ","), "ghost:G:2")
   let graph = store.get_local_graph("a", 1)
   assert_eq(nodes_text(graph), "a@0+,ghost:G:2@1-")
   assert_eq(graph.nodes[1].title, "G")
@@ -477,7 +453,9 @@ test "Note::with_folder stores the folder verbatim" {
 ///|
 test "upsert keeps folder metadata readable through get_note" {
   let store = NoteStore::new()
-  store.upsert_note(Note::with_folder("a", "Alpha", "body", "02-双链与标签"))
+  store.upsert_note(
+    Note::with_folder("a", "Alpha", "body", "02-双链与标签"),
+  )
   match store.get_note("a") {
     Some(note) => assert_eq(note.folder, "02-双链与标签")
     None => assert_true(false)
@@ -658,8 +636,7 @@ test "list_tags deduplicates and sorts every tag" {
 
 ///|
 test "code blocks never leak fake nodes or tags into graph indexes" {
-  let content =
-    "````\n" +
+  let content = "````\n" +
     "```\n" +
     "[[围栏假]] #围栏\n" +
     "```\n" +
@@ -718,8 +695,7 @@ test "code blocks never leak fake nodes or tags into graph indexes" {
 
 ///|
 test "closing code blocks restores real edges and leaves no ghosts" {
-  let content =
-    "```\n" +
+  let content = "```\n" +
     "[[假一]] #假一\n" +
     "```\n" +
     "[[真实笔记]] #真\n\n" +

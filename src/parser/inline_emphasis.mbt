@@ -71,7 +71,11 @@ fn cm_compute_emphasis(atoms : Array[CMAtom]) -> Array[CMEmphPair] {
           if forbidden {
             oi -= 1
           } else {
-            let consume = if opener_count >= 2 && closer_count >= 2 { 2 } else { 1 }
+            let consume = if opener_count >= 2 && closer_count >= 2 {
+              2
+            } else {
+              1
+            }
             pairs.push({
               opener_atom: d_atom[oi],
               closer_atom: d_atom[ci],

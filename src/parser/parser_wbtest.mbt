@@ -35,7 +35,9 @@ test "renders h1" {
 
 ///|
 test "renders h2 through h6" {
-  let result = parse_markdown("## Two\n### Three\n#### Four\n##### Five\n###### Six")
+  let result = parse_markdown(
+    "## Two\n### Three\n#### Four\n##### Five\n###### Six",
+  )
   assert_eq(
     result.html,
     "<h2 id=\"two\">Two</h2>\n<h3 id=\"three\">Three</h3>\n<h4 id=\"four\">Four</h4>\n<h5 id=\"five\">Five</h5>\n<h6 id=\"six\">Six</h6>",
@@ -45,7 +47,10 @@ test "renders h2 through h6" {
 ///|
 test "heading supports bold and collects tags" {
   let result = parse_markdown("# **Bold** #work")
-  assert_eq(result.html, "<h1 id=\"bold-work\"><strong>Bold</strong> #work</h1>")
+  assert_eq(
+    result.html,
+    "<h1 id=\"bold-work\"><strong>Bold</strong> #work</h1>",
+  )
   assert_eq(result.tags.length(), 1)
   assert_eq(result.tags[0], "work")
 }
@@ -165,7 +170,10 @@ test "renders bold text inside markdown link label" {
 test "does not extract tags from markdown link urls" {
   let result = parse_markdown("[x](https://example.com/#fragment)")
   assert_eq(result.tags.length(), 0)
-  assert_eq(result.html, "<p><a href=\"https://example.com/#fragment\">x</a></p>")
+  assert_eq(
+    result.html,
+    "<p><a href=\"https://example.com/#fragment\">x</a></p>",
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -245,8 +253,7 @@ test "tilde fenced code blocks isolate wikilinks and tags" {
 
 ///|
 test "longer backtick fence is not closed by a shorter inner fence" {
-  let markdown =
-    "````\n" +
+  let markdown = "````\n" +
     "```\n" +
     "[[示例笔记]] #标签\n" +
     "```\n" +
@@ -265,8 +272,11 @@ test "longer backtick fence is not closed by a shorter inner fence" {
 
 ///|
 test "longer tilde fence is not closed by a shorter inner fence" {
-  let markdown =
-    "~~~~\n" + "~~~\n" + "[[TildeNope]] #tn\n" + "~~~\n" + "~~~~\n" +
+  let markdown = "~~~~\n" +
+    "~~~\n" +
+    "[[TildeNope]] #tn\n" +
+    "~~~\n" +
+    "~~~~\n" +
     "[[TildeReal]] #tr"
   let result = parse_markdown(markdown)
   assert_eq(result.links.length(), 1)
@@ -320,7 +330,9 @@ test "four-space indented code at document start is isolated" {
 ///|
 test "tab-indented code at document start is isolated" {
   let result = parse_markdown("\t[[Tabbed]] #tabbed\n\n[[Real]] #real")
-  assert_true(result.html.contains("<pre><code>[[Tabbed]] #tabbed</code></pre>"))
+  assert_true(
+    result.html.contains("<pre><code>[[Tabbed]] #tabbed</code></pre>"),
+  )
   assert_eq(result.links.length(), 1)
   assert_eq(result.links[0].target, "Real")
   assert_eq(result.tags.length(), 1)
@@ -339,7 +351,9 @@ test "indented code does not interrupt an ongoing paragraph" {
 
 ///|
 test "multi-backtick inline code uses run-length pairing" {
-  let result = parse_markdown("``[[节点C]] #标签C`` and [[节点D]] #标签D")
+  let result = parse_markdown(
+    "``[[节点C]] #标签C`` and [[节点D]] #标签D",
+  )
   assert_eq(result.links.length(), 1)
   assert_eq(result.links[0].target, "节点D")
   assert_eq(result.tags.length(), 1)
@@ -379,8 +393,7 @@ test "unclosed backtick falls back to literal and links still extract" {
 
 ///|
 test "blockquote fence isolates links and extraction resumes after the fence" {
-  let markdown =
-    "> ```\n" +
+  let markdown = "> ```\n" +
     "> [[引用假节点]] #假标签\n" +
     "> ```\n" +
     "> [[真实节点]] #真实标签"
@@ -390,14 +403,18 @@ test "blockquote fence isolates links and extraction resumes after the fence" {
   assert_eq(result.tags.length(), 1)
   assert_eq(result.tags[0], "真实标签")
   assert_true(
-    result.html.contains("<pre><code>[[引用假节点]] #假标签</code></pre>"),
+    result.html.contains(
+      "<pre><code>[[引用假节点]] #假标签</code></pre>",
+    ),
   )
   assert_false(result.html.contains("data-target=\"引用假节点\""))
 }
 
 ///|
 test "blockquote indented code isolates links" {
-  let result = parse_markdown(">     [[引用缩进假]] #假\n> [[引用真实]] #真")
+  let result = parse_markdown(
+    ">     [[引用缩进假]] #假\n> [[引用真实]] #真",
+  )
   assert_eq(result.links.length(), 1)
   assert_eq(result.links[0].target, "引用真实")
   assert_eq(result.tags.length(), 1)
@@ -407,8 +424,7 @@ test "blockquote indented code isolates links" {
 
 ///|
 test "list item fence isolates links and sibling extraction resumes" {
-  let markdown =
-    "- ```\n" +
+  let markdown = "- ```\n" +
     "  [[列表假节点]] #假标签\n" +
     "  ```\n" +
     "- [[列表真节点]] #真标签"
@@ -418,15 +434,16 @@ test "list item fence isolates links and sibling extraction resumes" {
   assert_eq(result.tags.length(), 1)
   assert_eq(result.tags[0], "真标签")
   assert_true(
-    result.html.contains("<pre><code>[[列表假节点]] #假标签</code></pre>"),
+    result.html.contains(
+      "<pre><code>[[列表假节点]] #假标签</code></pre>",
+    ),
   )
   assert_false(result.html.contains("data-target=\"列表假节点\""))
 }
 
 ///|
 test "list fence content that looks like a list marker stays in the code block" {
-  let markdown =
-    "- ```\n" +
+  let markdown = "- ```\n" +
     "  - [[FakeItem]] #fake\n" +
     "  ```\n" +
     "- [[RealItem]] #real"
@@ -443,8 +460,10 @@ test "list fence content that looks like a list marker stays in the code block" 
 
 ///|
 test "list item indented code isolates links" {
-  let markdown =
-    "- item\n" + "\n" + "      [[列表缩进假]] #假\n" + "- [[列表真实]] #真"
+  let markdown = "- item\n" +
+    "\n" +
+    "      [[列表缩进假]] #假\n" +
+    "- [[列表真实]] #真"
   let result = parse_markdown(markdown)
   assert_eq(result.links.length(), 1)
   assert_eq(result.links[0].target, "列表真实")
@@ -632,10 +651,7 @@ test "setext heading renders h1 and h2" {
 
 ///|
 test "setext heading keeps soft line breaks and strips trailing space" {
-  assert_eq(
-    render_commonmark("Foo\nbar\n---   "),
-    "<h2>Foo\nbar</h2>\n",
-  )
+  assert_eq(render_commonmark("Foo\nbar\n---   "), "<h2>Foo\nbar</h2>\n")
   assert_eq(render_commonmark("Foo  \n---"), "<h2>Foo</h2>\n")
 }
 
@@ -680,7 +696,9 @@ test "html block ends at blank line and extraction resumes" {
 
 ///|
 test "html block type 1 script contents stay literal" {
-  let result = parse_markdown("<script>\n[[Fake]] #fake\n</script>\n\n[[Real]] #real")
+  let result = parse_markdown(
+    "<script>\n[[Fake]] #fake\n</script>\n\n[[Real]] #real",
+  )
   assert_eq(result.links.length(), 1)
   assert_eq(result.links[0].target, "Real")
   assert_eq(result.tags.length(), 1)
@@ -785,8 +803,7 @@ test "reference labels fold unicode case and whitespace" {
 
 ///|
 test "parses a mixed document end to end" {
-  let markdown =
-    "# MoonOrbit\n\n" +
+  let markdown = "# MoonOrbit\n\n" +
     "See [[Alpha]] and #moonbit.\n\n" +
     "- item **one**\n" +
     "- item `code`\n\n" +
@@ -800,7 +817,9 @@ test "parses a mixed document end to end" {
     ),
   )
   assert_true(result.html.contains("data-target=\"Beta\""))
-  assert_true(result.html.contains("<pre><code>[[Ignored]] #ignored</code></pre>"))
+  assert_true(
+    result.html.contains("<pre><code>[[Ignored]] #ignored</code></pre>"),
+  )
   assert_eq(result.links.length(), 2)
   assert_eq(result.links[0].target, "Alpha")
   assert_eq(result.links[1].target, "Beta")
@@ -823,16 +842,10 @@ test "commonmark emphasis handles delimiter runs and flanking" {
     "<p>foo<em><strong>bar</strong></em>baz</p>\n",
   )
   assert_eq(render_commonmark("foo_bar_baz\n"), "<p>foo_bar_baz</p>\n")
-  assert_eq(
-    render_commonmark("*foo**bar*\n"),
-    "<p><em>foo**bar</em></p>\n",
-  )
+  assert_eq(render_commonmark("*foo**bar*\n"), "<p><em>foo**bar</em></p>\n")
   // Rule of three uses the original run lengths even after a run has already
   // closed an earlier span.
-  assert_eq(
-    render_commonmark("*a***b*\n"),
-    "<p><em>a</em>*<em>b</em></p>\n",
-  )
+  assert_eq(render_commonmark("*a***b*\n"), "<p><em>a</em>*<em>b</em></p>\n")
 }
 
 ///|
@@ -865,10 +878,7 @@ test "commonmark decodes named and numeric character references" {
     render_commonmark("&amp; &copy; &NotEqualTilde; &bopf; &#35; &#0;\n"),
     "<p>&amp; © ≂̸ 𝕓 # �</p>\n",
   )
-  assert_eq(
-    render_commonmark("`&amp;`\n"),
-    "<p><code>&amp;amp;</code></p>\n",
-  )
+  assert_eq(render_commonmark("`&amp;`\n"), "<p><code>&amp;amp;</code></p>\n")
 }
 
 ///|
@@ -959,7 +969,9 @@ test "gfm task list extracts links and tags" {
   assert_eq(result.links[0].target, "Task")
   assert_eq(result.tags.length(), 1)
   assert_eq(result.tags[0], "todo")
-  assert_true(result.html.contains("<input type=\"checkbox\" disabled=\"\" /> "))
+  assert_true(
+    result.html.contains("<input type=\"checkbox\" disabled=\"\" /> "),
+  )
   assert_true(result.html.contains("data-target=\"Task\""))
 }
 
@@ -982,8 +994,7 @@ test "gfm task marker inside code is not a task item" {
 
 ///|
 test "gfm table renders alignment from the delimiter row" {
-  let markdown =
-    "| Left | Center | Right | Plain |\n" +
+  let markdown = "| Left | Center | Right | Plain |\n" +
     "| :--- | :----: | ----: | ----- |\n" +
     "| a | b | c | d |"
   assert_eq(
@@ -1004,8 +1015,7 @@ test "gfm table renders alignment from the delimiter row" {
 
 ///|
 test "gfm table supports escaped pipes and cell inline formatting" {
-  let markdown =
-    "| A | B | C |\n" +
+  let markdown = "| A | B | C |\n" +
     "| --- | --- | --- |\n" +
     "| a \\| b | **bold** and ~~gone~~ | [x](https://example.com) |"
   assert_eq(
@@ -1020,8 +1030,7 @@ test "gfm table supports escaped pipes and cell inline formatting" {
 
 ///|
 test "gfm table isolates code spans and extracts cell links and tags" {
-  let markdown =
-    "| Code | Note |\n" +
+  let markdown = "| Code | Note |\n" +
     "| --- | --- |\n" +
     "| `[[Fake]] #fake|x` | [[Real]] #real |"
   let result = parse_markdown(markdown)
@@ -1043,16 +1052,14 @@ test "gfm table requires a matching delimiter row" {
 
 ///|
 test "render_commonmark stays free of gfm extensions" {
-  let markdown =
-    "~~gone~~\n\n" +
+  let markdown = "~~gone~~\n\n" +
     "| a | b |\n" +
     "| --- | --- |\n" +
     "| c | d |\n\n" +
     "- [ ] task"
   let html = render_commonmark(markdown)
   assert_eq(
-    html,
-    "<p>~~gone~~</p>\n<p>| a | b |\n| --- | --- |\n| c | d |</p>\n<ul>\n<li>[ ] task</li>\n</ul>\n",
+    html, "<p>~~gone~~</p>\n<p>| a | b |\n| --- | --- |\n| c | d |</p>\n<ul>\n<li>[ ] task</li>\n</ul>\n",
   )
   assert_false(html.contains("<table>"))
   assert_false(html.contains("<del>"))

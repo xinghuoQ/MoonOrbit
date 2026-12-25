@@ -7,7 +7,7 @@
 /// wikilink/tag extraction ever reaches their contents.
 priv enum Block {
   Paragraph(String)
-  Heading(Int, String)
+  Heading(Int32, String)
   ThematicBreak
   CodeBlock(String?, String)
   HtmlBlock(String)
@@ -53,7 +53,7 @@ priv struct ParseOptions {
 /// Properties shared by every item of one list.
 priv struct ListInfo {
   ordered : Bool
-  start : Int
+  start : Int32
   tight : Bool
 }
 
@@ -97,6 +97,6 @@ fn RefMap::add_definition(
   title : String?,
 ) -> Unit {
   if !self.defs.contains(label) {
-    self.defs.set(label, { destination, title })
+    self.defs.set(label, { destination, title, })
   }
 }

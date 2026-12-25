@@ -376,7 +376,11 @@ fn cm_is_ascii_alphanumeric(c : Char) -> Bool {
 
 ///|
 fn cm_is_uri_scheme_char(c : Char) -> Bool {
-  c.is_ascii_alphabetic() || c.is_ascii_digit() || c == '+' || c == '.' || c == '-'
+  c.is_ascii_alphabetic() ||
+  c.is_ascii_digit() ||
+  c == '+' ||
+  c == '.' ||
+  c == '-'
 }
 
 ///|
@@ -421,7 +425,11 @@ fn cm_scan_email_autolink(text : String, start : Int32) -> (String, Int32)? {
   let mut labels = 0
   while true {
     let label_start = i
-    while i < n && (cm_is_ascii_alphanumeric(char_at(text, i)) || char_at(text, i) == '-') {
+    while i < n &&
+          (
+            cm_is_ascii_alphanumeric(char_at(text, i)) ||
+            char_at(text, i) == '-'
+          ) {
       i += 1
     }
     let length = i - label_start
@@ -523,10 +531,7 @@ fn cm_skip_spnl(text : String, from : Int32) -> Int32 {
 }
 
 ///|
-fn cm_scan_angle_destination(
-  text : String,
-  start : Int32,
-) -> (String, Int32)? {
+fn cm_scan_angle_destination(text : String, start : Int32) -> (String, Int32)? {
   let n = text.length()
   let mut i = start + 1
   while i < n {
@@ -561,7 +566,7 @@ fn cm_scan_title(text : String, start : Int32) -> CMTitle? {
     if c == '\\' && i + 1 < n && is_ascii_punctuation(char_at(text, i + 1)) {
       i += 2
     } else if c == closer {
-      return Some({ value: text[start + 1:i].to_owned(), next: i + 1 })
+      return Some({ value: text[start + 1:i].to_owned(), next: i + 1, })
     } else if opener == '(' && c == '(' {
       return None
     } else {
@@ -618,9 +623,11 @@ fn cm_parse_inline_target(text : String, open_paren : Int32) -> CMTarget? {
   let mut after_destination = cm_skip_spnl(text, i)
   let mut title_raw : String? = None
   if after_destination < n &&
-    (char_at(text, after_destination) == '"' ||
+    (
+      char_at(text, after_destination) == '"' ||
       char_at(text, after_destination) == '\'' ||
-      char_at(text, after_destination) == '(') {
+      char_at(text, after_destination) == '('
+    ) {
     match cm_scan_title(text, after_destination) {
       Some(parsed) => {
         title_raw = Some(parsed.value)
@@ -727,7 +734,11 @@ fn cm_finish_bracket(
   destination : String,
   title : String?,
 ) -> Unit {
-  let children_atoms = cm_copy_atoms(atoms, opener.atom_index + 1, atoms.length())
+  let children_atoms = cm_copy_atoms(
+    atoms,
+    opener.atom_index + 1,
+    atoms.length(),
+  )
   let children = build_cm_inline(children_atoms)
   atoms.truncate(opener.atom_index)
   if opener.is_image {
@@ -850,7 +861,9 @@ fn scan_cm_atoms(text : String, refs : RefMap) -> Array[CMAtom] {
       let run = backtick_run_len(text, i)
       match find_code_span_close(text, i + run, run) {
         Some(close) => {
-          atoms.push(CMCodeAtom(normalize_code_span(text[i + run:close].to_owned())))
+          atoms.push(
+            CMCodeAtom(normalize_code_span(text[i + run:close].to_owned())),
+          )
           i = close + run
         }
         None => {
@@ -875,7 +888,7 @@ fn scan_cm_atoms(text : String, refs : RefMap) -> Array[CMAtom] {
           atoms.push(CMLinkAtom(result.0, None, [CMInlineText(result.0)]))
           i = result.1
         }
-        None => {
+        None =>
           match cm_scan_email_autolink(text, i) {
             Some(result) => {
               atoms.push(
@@ -883,7 +896,7 @@ fn scan_cm_atoms(text : String, refs : RefMap) -> Array[CMAtom] {
               )
               i = result.1
             }
-            None => {
+            None =>
               match cm_scan_inline_html(text, i) {
                 Some(end) => {
                   atoms.push(CMRawHtmlAtom(text[i:end].to_owned()))
@@ -894,15 +907,13 @@ fn scan_cm_atoms(text : String, refs : RefMap) -> Array[CMAtom] {
                   i += 1
                 }
               }
-            }
           }
-        }
       }
     } else if c == '!' {
       if i + 1 < n && char_at(text, i + 1) == '[' {
         let atom_index = atoms.length()
         atoms.push(CMTextAtom("!["))
-        brackets.push({ atom_index, source_start: i + 2, is_image: true })
+        brackets.push({ atom_index, source_start: i + 2, is_image: true, })
         bracket_active.push(true)
         i += 2
       } else {
@@ -912,11 +923,13 @@ fn scan_cm_atoms(text : String, refs : RefMap) -> Array[CMAtom] {
     } else if c == '[' {
       let atom_index = atoms.length()
       atoms.push(CMTextAtom("["))
-      brackets.push({ atom_index, source_start: i + 1, is_image: false })
+      brackets.push({ atom_index, source_start: i + 1, is_image: false, })
       bracket_active.push(true)
       i += 1
     } else if c == ']' {
-      i = cm_handle_close_bracket(text, i, atoms, brackets, bracket_active, refs)
+      i = cm_handle_close_bracket(
+        text, i, atoms, brackets, bracket_active, refs,
+      )
     } else if c == '*' || c == '_' {
       let run = cm_marker_run_len(text, i)
       let flanking = cm_delimiter_flanking(text, i, run, c)

@@ -58,7 +58,7 @@ fn as_number(json : Json) -> Double {
 }
 
 ///|
-fn as_int(json : Json) -> Int {
+fn as_int(json : Json) -> Int32 {
   as_number(json).to_int()
 }
 
@@ -295,7 +295,11 @@ test "compute_workspace_json renders the active note" {
   )
   let render = as_object(field(response, "active_render"))
   let html = as_string(field(render, "html"))
-  assert_true(html.contains("<h1 id=\"moonorbit-使用指南\">MoonOrbit 使用指南</h1>"))
+  assert_true(
+    html.contains(
+      "<h1 id=\"moonorbit-使用指南\">MoonOrbit 使用指南</h1>",
+    ),
+  )
   let tags = as_array(field(render, "tags"))
   assert_eq(as_string(tags[0]), "指南")
   assert_eq(as_string(tags[1]), "moonorbit")
@@ -415,7 +419,9 @@ test "compute_workspace_json honors a custom canvas size" {
 
 ///|
 test "compute_workspace_json non-positive canvas falls back to defaults" {
-  let request = sample_workspace_request(",\"depth\":1,\"width\":-10,\"height\":0")
+  let request = sample_workspace_request(
+    ",\"depth\":1,\"width\":-10,\"height\":0",
+  )
   let layout = as_object(
     field(as_object(parse_json(compute_workspace_json(request))), "layout"),
   )
@@ -700,7 +706,7 @@ fn string_array_text(items : Array[Json]) -> String {
 }
 
 ///|
-fn find_tag_count(items : Array[Json], tag : String) -> Int {
+fn find_tag_count(items : Array[Json], tag : String) -> Int32 {
   let mut i = 0
   while i < items.length() {
     let entry = as_object(items[i])
@@ -729,9 +735,7 @@ test "query_notes_json returns matches and the whole vault tag list" {
 
 ///|
 test "query_notes_json reports per-tag counts" {
-  let response = as_object(
-    parse_json(query_notes_json(query_request("", ""))),
-  )
+  let response = as_object(parse_json(query_notes_json(query_request("", ""))))
   let counts = as_array(field(response, "tag_counts"))
   assert_eq(counts.length(), 3)
   assert_eq(find_tag_count(counts, "work"), 2)
@@ -763,10 +767,7 @@ test "query_notes_json filters by tag" {
   let response = as_object(
     parse_json(query_notes_json(query_request("", "work"))),
   )
-  assert_eq(
-    string_array_text(as_array(field(response, "matches"))),
-    "a,b",
-  )
+  assert_eq(string_array_text(as_array(field(response, "matches"))), "a,b")
 }
 
 ///|
@@ -774,10 +775,7 @@ test "query_notes_json tag filter accepts hash prefix and mixed case" {
   let response = as_object(
     parse_json(query_notes_json(query_request("", "#WORK"))),
   )
-  assert_eq(
-    string_array_text(as_array(field(response, "matches"))),
-    "a,b",
-  )
+  assert_eq(string_array_text(as_array(field(response, "matches"))), "a,b")
 }
 
 ///|
@@ -794,13 +792,8 @@ test "query_notes_json intersects keyword and tag filters" {
 
 ///|
 test "query_notes_json with no filters returns every note" {
-  let response = as_object(
-    parse_json(query_notes_json(query_request("", ""))),
-  )
-  assert_eq(
-    string_array_text(as_array(field(response, "matches"))),
-    "a,b,c",
-  )
+  let response = as_object(parse_json(query_notes_json(query_request("", ""))))
+  assert_eq(string_array_text(as_array(field(response, "matches"))), "a,b,c")
   assert_eq(as_array(field(response, "tags")).length(), 3)
 }
 

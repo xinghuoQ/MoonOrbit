@@ -23,7 +23,7 @@ pub struct SearchResult {
 /// order by default. Global graphs sort by id before building the index.
 pub fn NoteStore::from_notes(
   notes : Array[Note],
-  canonical_order? : Bool = false,
+  canonical_order~ : Bool = false,
 ) -> NoteStore {
   let store = NoteStore::new()
   let positions : Map[String, Int32] = Map([])

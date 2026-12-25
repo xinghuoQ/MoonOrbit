@@ -18,7 +18,7 @@ pub struct PositionedNode {
   id : String
   title : String
   exists : Bool
-  hop : Int
+  hop : Int32
   tags : Array[String]
   x : Double
   y : Double
@@ -204,8 +204,7 @@ pub fn compute_layout(
     avail_y = 0.0
   }
   let available = if avail_x < avail_y { avail_x } else { avail_y }
-  let vertical_flex : Double = if canvas_height > canvas_width &&
-    avail_x > 0.0 {
+  let vertical_flex : Double = if canvas_height > canvas_width && avail_x > 0.0 {
     let ratio = avail_y / avail_x
     if ratio > MAX_VERTICAL_FLEX {
       MAX_VERTICAL_FLEX
@@ -364,7 +363,7 @@ pub fn compute_layout(
     let from = find_position(placed, edge.source)
     let to = find_position(placed, edge.target)
     match from {
-      Some(source_node) => {
+      Some(source_node) =>
         match to {
           Some(target_node) =>
             edges.push({
@@ -377,7 +376,6 @@ pub fn compute_layout(
             })
           None => ()
         }
-      }
       None => ()
     }
     edge_index += 1
@@ -388,7 +386,7 @@ pub fn compute_layout(
     width: canvas_width,
     height: canvas_height,
     nodes: placed,
-    edges: edges,
+    edges,
   }
 }
 
@@ -478,7 +476,7 @@ fn max_label_width(nodes : Array[@graph.GraphNode]) -> Double {
 /// across two sub-rings (even indices on the outer sub-ring, odd indices on
 /// the inner one), which doubles the effective angular spacing per sub-ring.
 fn ring_radii(
-  count : Int,
+  count : Int32,
   preferred_radius : Double,
   max_radius : Double,
   node_radius : Double,
@@ -535,7 +533,8 @@ fn ring_radii(
       inner = 0.0
     }
     let wider_count = (count + 1) / 2
-    let wider_required = separation / (2.0 * @math.sin(@math.PI / wider_count.to_double()))
+    let wider_required = separation /
+      (2.0 * @math.sin(@math.PI / wider_count.to_double()))
     if inner < wider_required {
       inner = wider_required
     }
@@ -557,7 +556,7 @@ fn ring_radii(
 
 ///|
 /// Angular step between two neighbours on an orbit of `count` nodes.
-fn ring_step(count : Int) -> Double {
+fn ring_step(count : Int32) -> Double {
   if count > 0 {
     2.0 * @math.PI / count.to_double()
   } else {
@@ -603,18 +602,15 @@ fn positioned(
     exists: node.exists,
     hop: node.hop,
     tags: node.tags,
-    x: x,
-    y: y,
-    radius: radius,
+    x,
+    y,
+    radius,
   }
 }
 
 ///|
 /// Look up a positioned node by id.
-fn find_position(
-  nodes : Array[PositionedNode],
-  id : String,
-) -> PositionedNode? {
+fn find_position(nodes : Array[PositionedNode], id : String) -> PositionedNode? {
   let mut i = 0
   while i < nodes.length() {
     if compare_string(nodes[i].id, id) == 0 {
@@ -658,7 +654,7 @@ fn min_of(values : Array[Double]) -> Double {
 
 ///|
 /// Compare two strings by code unit, returning -1, 0 or 1.
-fn compare_string(a : String, b : String) -> Int {
+fn compare_string(a : String, b : String) -> Int32 {
   let length_a = a.length()
   let length_b = b.length()
   let mut i = 0

@@ -28,7 +28,7 @@ pub struct Note {
 /// Kept for backward compatibility with every stage 1–6 caller: the folder
 /// defaults to the empty string, which represents the root of the workspace.
 pub fn Note::new(id : String, title : String, content : String) -> Note {
-  { id: id, title: title, content: content, folder: "" }
+  { id, title, content, folder: "", }
 }
 
 ///|
@@ -43,7 +43,7 @@ pub fn Note::with_folder(
   content : String,
   folder : String,
 ) -> Note {
-  { id: id, title: title, content: content, folder: folder }
+  { id, title, content, folder, }
 }
 
 ///|
@@ -57,7 +57,7 @@ pub struct GraphNode {
   id : String
   title : String
   exists : Bool
-  hop : Int
+  hop : Int32
   tags : Array[String]
 }
 
@@ -72,7 +72,7 @@ pub struct GraphEdge {
 /// The extracted subgraph around a center note.
 pub struct LocalGraph {
   center_id : String
-  depth : Int
+  depth : Int32
   nodes : Array[GraphNode]
   edges : Array[GraphEdge]
 }
@@ -252,10 +252,7 @@ pub fn NoteStore::set_note_folder(
 /// order, which lets the shell render the whole vault without a special case.
 /// Matching checks the title, the raw Markdown content and the folder name, so
 /// searching for `"快速开始"` also finds documents inside that folder.
-pub fn NoteStore::search_notes(
-  self : NoteStore,
-  query : String,
-) -> Array[Note] {
+pub fn NoteStore::search_notes(self : NoteStore, query : String) -> Array[Note] {
   let needle = query.trim().to_lower().to_owned()
   let result : Array[Note] = []
   let mut i = 0
@@ -353,10 +350,7 @@ pub fn NoteStore::get_outgoing_links(
 ///|
 /// Notes that contain a `[[wikilink]]` pointing at `id`, in store insertion
 /// order. A note that links to itself is included.
-pub fn NoteStore::get_backlinks(
-  self : NoteStore,
-  id : String,
-) -> Array[Note] {
+pub fn NoteStore::get_backlinks(self : NoteStore, id : String) -> Array[Note] {
   let result : Array[Note] = []
   let mut i = 0
   while i < self.notes.length() {
@@ -408,9 +402,9 @@ pub fn NoteStore::get_unresolved_links(self : NoteStore) -> Array[String] {
 pub fn NoteStore::get_local_graph(
   self : NoteStore,
   center_id : String,
-  depth : Int,
+  depth : Int32,
 ) -> LocalGraph {
-  let effective_depth : Int = if depth < 1 {
+  let effective_depth : Int32 = if depth < 1 {
     1
   } else if depth > 2 {
     2
@@ -421,14 +415,14 @@ pub fn NoteStore::get_local_graph(
     let empty_nodes : Array[GraphNode] = []
     let empty_edges : Array[GraphEdge] = []
     return {
-      center_id: center_id,
+      center_id,
       depth: effective_depth,
       nodes: empty_nodes,
       edges: empty_edges,
     }
   }
   let visited : Array[String] = [center_id]
-  let hops : Array[Int] = [0]
+  let hops : Array[Int32] = [0]
   let mut head = 0
   while head < visited.length() {
     let current = visited[head]
@@ -461,18 +455,8 @@ pub fn NoteStore::get_local_graph(
       Some(found) => found.title
       None => ghost_title_for(self, id)
     }
-    let node_tags : Array[String] = if exists {
-      tags_for(self, id)
-    } else {
-      []
-    }
-    nodes.push({
-      id: id,
-      title: title,
-      exists: exists,
-      hop: hop,
-      tags: node_tags,
-    })
+    let node_tags : Array[String] = if exists { tags_for(self, id) } else { [] }
+    nodes.push({ id, title, exists, hop, tags: node_tags, })
     i += 1
   }
   sort_nodes(nodes)
@@ -482,12 +466,12 @@ pub fn NoteStore::get_local_graph(
     let link = self.links[j]
     if contains_string(visited, link.source) &&
       contains_string(visited, link.target) {
-      edges.push({ source: link.source, target: link.target })
+      edges.push({ source: link.source, target: link.target, })
     }
     j += 1
   }
   sort_edges(edges)
-  { center_id: center_id, depth: effective_depth, nodes: nodes, edges: edges }
+  { center_id, depth: effective_depth, nodes, edges, }
 }
 
 // ---------------------------------------------------------------------------
@@ -527,19 +511,16 @@ fn assign_ghost_id(
   let mut candidate = base
   let mut suffix = 1
   while find_note_index(notes, candidate) >= 0 ||
-    ghost_id_in_use(ghosts, candidate) {
+        ghost_id_in_use(ghosts, candidate) {
     suffix += 1
     candidate = base + ":" + suffix.to_string()
   }
-  ghosts.push({ title: title, id: candidate })
+  ghosts.push({ title, id: candidate, })
   candidate
 }
 
 ///|
-fn ghost_id_in_use(
-  ghosts : Array[GhostAssignment],
-  candidate : String,
-) -> Bool {
+fn ghost_id_in_use(ghosts : Array[GhostAssignment], candidate : String) -> Bool {
   let mut i = 0
   while i < ghosts.length() {
     if ghosts[i].id == candidate {
@@ -569,7 +550,7 @@ fn ghost_title_for(store : NoteStore, id : String) -> String {
 // ---------------------------------------------------------------------------
 
 ///|
-fn find_note_index(notes : Array[Note], id : String) -> Int {
+fn find_note_index(notes : Array[Note], id : String) -> Int32 {
   let mut i = 0
   while i < notes.length() {
     if notes[i].id == id {
@@ -601,8 +582,7 @@ pub fn NoteStore::resolve_target(self : NoteStore, label : String) -> String? {
 /// lower-case ASCII letters. CJK tags are unaffected.
 fn normalize_tag(tag : String) -> String {
   let trimmed = tag.trim().to_lower().to_owned()
-  if trimmed.length() > 0 &&
-    trimmed.get_char(0).unwrap_or('\u{0}') == '#' {
+  if trimmed.length() > 0 && trimmed.get_char(0).unwrap_or('\u{0}') == '#' {
     trimmed[1:trimmed.length()].to_owned()
   } else {
     trimmed
@@ -688,7 +668,7 @@ fn rebuild_index(store : NoteStore) -> Unit {
         links.push({
           source: current.id,
           target: target_id,
-          label: label,
+          label,
           is_ghost: target_is_ghost,
         })
       }
@@ -765,7 +745,7 @@ fn undirected_neighbors(store : NoteStore, id : String) -> Array[String] {
 
 ///|
 /// Compare two strings by code unit, returning -1, 0 or 1.
-fn compare_string(a : String, b : String) -> Int {
+fn compare_string(a : String, b : String) -> Int32 {
   let length_a = a.length()
   let length_b = b.length()
   let mut i = 0
@@ -820,7 +800,7 @@ fn sort_nodes(nodes : Array[GraphNode]) -> Unit {
 }
 
 ///|
-fn node_compare(a : GraphNode, b : GraphNode) -> Int {
+fn node_compare(a : GraphNode, b : GraphNode) -> Int32 {
   if a.hop < b.hop {
     -1
   } else if a.hop > b.hop {
@@ -846,7 +826,7 @@ fn sort_edges(edges : Array[GraphEdge]) -> Unit {
 }
 
 ///|
-fn edge_compare(a : GraphEdge, b : GraphEdge) -> Int {
+fn edge_compare(a : GraphEdge, b : GraphEdge) -> Int32 {
   let by_source = compare_string(a.source, b.source)
   if by_source != 0 {
     by_source

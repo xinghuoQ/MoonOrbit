@@ -160,15 +160,11 @@ fn decode_folders(value : Json?) -> Result[Array[String], String] {
       let mut i = 0
       while i < items.length() {
         match items[i] {
-          String(name) => {
+          String(name) =>
             if name != "" && !contains_string(folders, name) {
               folders.push(name)
             }
-          }
-          _ =>
-            return Err(
-              "\"folders\"[" + i.to_string() + "] must be a string",
-            )
+          _ => return Err("\"folders\"[" + i.to_string() + "] must be a string")
         }
         i += 1
       }
@@ -192,7 +188,7 @@ fn contains_string(items : Array[String], value : String) -> Bool {
 
 ///|
 /// Compare two strings by code unit, returning -1, 0 or 1.
-fn compare_string(a : String, b : String) -> Int {
+fn compare_string(a : String, b : String) -> Int32 {
   let length_a = a.length()
   let length_b = b.length()
   let mut i = 0
@@ -345,7 +341,10 @@ fn compute_workspace(request_json : String) -> Result[Json, String] {
     Err(message) => return Err(message)
   }
   // Use the same deterministic alias priority for navigation and global edges.
-  let store = @graph.NoteStore::from_notes(notes, canonical_order=options.global)
+  let store = @graph.NoteStore::from_notes(
+    notes,
+    canonical_order=options.global,
+  )
 
   let active_note = match store.get_note(active_id) {
     Some(note) => note
@@ -472,10 +471,7 @@ fn notes_contain_id(notes : Array[@graph.Note], id : String) -> Bool {
 /// Build `[{tag,count}, ...]` for every vault tag, preserving the sorted tag
 /// order returned by the graph store. The web shell uses these counts as small
 /// badges inside the filter capsules.
-fn tag_counts_to_json(
-  store : @graph.NoteStore,
-  tags : Array[String],
-) -> Json {
+fn tag_counts_to_json(store : @graph.NoteStore, tags : Array[String]) -> Json {
   let items : Array[Json] = []
   let mut i = 0
   while i < tags.length() {
@@ -584,54 +580,54 @@ pub fn query_notes_json(request_json : String) -> String {
 fn sample_guide_content() -> String {
   let content =
     #|---
-  #|title: MoonOrbit 使用指南
-  #|tags: [指南, moonorbit]
-  #|aliases: [月轨入门]
-  #|---
-  #|# MoonOrbit 使用指南
-  #|
-  #|从 [[Markdown 语法]]、[[双链笔记]] 与 [[局部图谱]] 开始探索。
-  #|想看引擎怎样处理文字和连线？读读 [[MoonBit 语言特性|MoonBit 1.0 特性]]。[^1]
-  #|
-  #|> [!NOTE] 先试试分屏
-  #|> 点标题旁的「月夜」切换配色。滚动编辑区，看看预览如何跟随。
-  #|> 想对照两处内容时，点「同步滚动」就能让两栏独立移动。
-  #|
-  #|## 第一次探索
-  #|
-  #|### 从大纲到快搜
-  #|
-  #|| 想做什么 | 试一试 |
-  #|| :--- | :--- |
-  #|| 直达示例 | 打开「大纲」，选「代码里的双链」 |
-  #|| 查找笔记 | 按 Ctrl / Cmd + K，输入「图谱」 |
-  #|| 按标签筛选 | 点左侧的「指南」，它来自文档顶部的元数据 |
-  #|
-  #|### 一份可编辑的清单
-  #|
-  #|- [x] ~~逐个翻找文件夹~~ 用快搜定位笔记
-  #|- [ ] 在编辑区把这一行的空格换成 x
-  #|- [ ] 打开「双链笔记」，点「月轨入门」回到这里
-  #|
-  #|> [!TIP]+ 为什么能用另一个名字回来？
-  #|> 这篇笔记在顶部的 `aliases` 中声明了「月轨入门」。
-  #|> 点提示标题可以折叠这段说明，再点一次展开。
-  #|
-  #|## 从笔记到星图
-  #|
-  #|1. 在右侧从 1 跳切到 2 跳，找到经「双链笔记」连过来的「标签系统」。
-  #|2. 切到整库，拖动节点固定位置，再按住 Shift 单击解除固定。
-  #|3. 关掉「幽灵节点」，观察尚未创建的 [[路线图规划]] 如何从图中消失。
-  #|
-  #|### 代码里的双链
-  #|
-  #|下面两项只是代码示例。图中不会出现对应节点，左侧也不会新增标签。
-  #|
-  #|```markdown
-  #|[[假链接]] #假标签
-  #|```
-  #|
-  #|[^1]: 看看 [[MoonBit 语言特性]]，再把鼠标停在底栏的 MoonBit 徽章上，查看本次计算耗时和图谱规模。
+    #|title: MoonOrbit 使用指南
+    #|tags: [指南, moonorbit]
+    #|aliases: [月轨入门]
+    #|---
+    #|# MoonOrbit 使用指南
+    #|
+    #|从 [[Markdown 语法]]、[[双链笔记]] 与 [[局部图谱]] 开始探索。
+    #|想看引擎怎样处理文字和连线？读读 [[MoonBit 语言特性|MoonBit 1.0 特性]]。[^1]
+    #|
+    #|> [!NOTE] 先试试分屏
+    #|> 点标题旁的「月夜」切换配色。滚动编辑区，看看预览如何跟随。
+    #|> 想对照两处内容时，点「同步滚动」就能让两栏独立移动。
+    #|
+    #|## 第一次探索
+    #|
+    #|### 从大纲到快搜
+    #|
+    #|| 想做什么 | 试一试 |
+    #|| :--- | :--- |
+    #|| 直达示例 | 打开「大纲」，选「代码里的双链」 |
+    #|| 查找笔记 | 按 Ctrl / Cmd + K，输入「图谱」 |
+    #|| 按标签筛选 | 点左侧的「指南」，它来自文档顶部的元数据 |
+    #|
+    #|### 一份可编辑的清单
+    #|
+    #|- [x] ~~逐个翻找文件夹~~ 用快搜定位笔记
+    #|- [ ] 在编辑区把这一行的空格换成 x
+    #|- [ ] 打开「双链笔记」，点「月轨入门」回到这里
+    #|
+    #|> [!TIP]+ 为什么能用另一个名字回来？
+    #|> 这篇笔记在顶部的 `aliases` 中声明了「月轨入门」。
+    #|> 点提示标题可以折叠这段说明，再点一次展开。
+    #|
+    #|## 从笔记到星图
+    #|
+    #|1. 在右侧从 1 跳切到 2 跳，找到经「双链笔记」连过来的「标签系统」。
+    #|2. 切到整库，拖动节点固定位置，再按住 Shift 单击解除固定。
+    #|3. 关掉「幽灵节点」，观察尚未创建的 [[路线图规划]] 如何从图中消失。
+    #|
+    #|### 代码里的双链
+    #|
+    #|下面两项只是代码示例。图中不会出现对应节点，左侧也不会新增标签。
+    #|
+    #|```markdown
+    #|[[假链接]] #假标签
+    #|```
+    #|
+    #|[^1]: 看看 [[MoonBit 语言特性]]，再把鼠标停在底栏的 MoonBit 徽章上，查看本次计算耗时和图谱规模。
   content
 }
 
@@ -639,30 +635,30 @@ fn sample_guide_content() -> String {
 fn sample_markdown_content() -> String {
   let content =
     #|# Markdown 语法
-  #|
-  #|支持 **粗体**、*斜体*、`行内代码` 与代码块。
-  #|
-  #|```moonbit
-  #|let orbit = "MoonOrbit"
-  #|```
-  #|
-  #|- 标题
-  #|- 列表
-  #|- 引用
-  #|
-  #|## GFM 扩展
-  #|
-  #|- [x] 删除线
-  #|- [ ] 更多任务
-  #|
-  #|| 能力 | 状态 |
-  #|| :--- | :---: |
-  #|| 双链 | 已完成 |
-  #|| 表格 | 新增 |
-  #|
-  #|相关笔记：[[双链笔记]]、[[标签系统]]、[[路线图规划]]。
-  #|
-  #|#markdown #语法
+    #|
+    #|支持 **粗体**、*斜体*、`行内代码` 与代码块。
+    #|
+    #|```moonbit
+    #|let orbit = "MoonOrbit"
+    #|```
+    #|
+    #|- 标题
+    #|- 列表
+    #|- 引用
+    #|
+    #|## GFM 扩展
+    #|
+    #|- [x] 删除线
+    #|- [ ] 更多任务
+    #|
+    #|| 能力 | 状态 |
+    #|| :--- | :---: |
+    #|| 双链 | 已完成 |
+    #|| 表格 | 新增 |
+    #|
+    #|相关笔记：[[双链笔记]]、[[标签系统]]、[[路线图规划]]。
+    #|
+    #|#markdown #语法
   content
 }
 
@@ -670,13 +666,13 @@ fn sample_markdown_content() -> String {
 fn sample_wikilinks_content() -> String {
   let content =
     #|# 双链笔记
-  #|
-  #|使用 `[[...]]` 创建链接，使用 `[[目标|别名]]` 显示不同文字。
-  #|
-  #|例如 [[MoonBit 语言特性|MoonBit 1.0 特性]] 与 [[标签系统|标签分类]]。
-  #|点击别名 [[月轨入门]] 返回使用指南，也可以继续探索 [[局部图谱]]。
-  #|
-  #|#双链 #知识管理
+    #|
+    #|使用 `[[...]]` 创建链接，使用 `[[目标|别名]]` 显示不同文字。
+    #|
+    #|例如 [[MoonBit 语言特性|MoonBit 1.0 特性]] 与 [[标签系统|标签分类]]。
+    #|点击别名 [[月轨入门]] 返回使用指南，也可以继续探索 [[局部图谱]]。
+    #|
+    #|#双链 #知识管理
   content
 }
 
@@ -684,13 +680,13 @@ fn sample_wikilinks_content() -> String {
 fn sample_tags_content() -> String {
   let content =
     #|# 标签系统
-  #|
-  #|在任意位置输入 #标签 即可分类，支持层级写法 #工作/计划。
-  #|
-  #|点击左栏标签，再输入关键词，就能在同一分类中查找笔记。
-  #|相关：[[双链笔记]]、[[局部图谱]]。
-  #|
-  #|#标签 #分类
+    #|
+    #|在任意位置输入 #标签 即可分类，支持层级写法 #工作/计划。
+    #|
+    #|点击左栏标签，再输入关键词，就能在同一分类中查找笔记。
+    #|相关：[[双链笔记]]、[[局部图谱]]。
+    #|
+    #|#标签 #分类
   content
 }
 
@@ -698,17 +694,17 @@ fn sample_tags_content() -> String {
 fn sample_graph_content() -> String {
   let content =
     #|# 局部图谱
-  #|
-  #|局部图谱以当前笔记为中心，展示 1 跳与 2 跳邻居。
-  #|
-  #|- 1 跳：直接互相链接的笔记
-  #|- 2 跳：邻居的邻居
-  #|
-  #|从 [[使用指南]] 出发，经过 [[双链笔记]] 就能看到 2 跳节点。
-  #|切换到整库可查看所有文件夹。拖动节点固定位置，Shift 单击解除固定。
-  #|未来计划见 [[路线图规划]]。
-  #|
-  #|#图谱 #可视化
+    #|
+    #|局部图谱以当前笔记为中心，展示 1 跳与 2 跳邻居。
+    #|
+    #|- 1 跳：直接互相链接的笔记
+    #|- 2 跳：邻居的邻居
+    #|
+    #|从 [[使用指南]] 出发，经过 [[双链笔记]] 就能看到 2 跳节点。
+    #|切换到整库可查看所有文件夹。拖动节点固定位置，Shift 单击解除固定。
+    #|未来计划见 [[路线图规划]]。
+    #|
+    #|#图谱 #可视化
   content
 }
 
@@ -716,17 +712,17 @@ fn sample_graph_content() -> String {
 fn sample_moonbit_content() -> String {
   let content =
     #|# MoonBit 1.0 特性
-  #|
-  #|MoonBit 1.0 提供：
-  #|
-  #|- 强类型与模式匹配
-  #|- 零成本泛型
-  #|- 可编译到 **JavaScript**、WebAssembly 与原生平台
-  #|- 内置 JSON 与字符串处理
-  #|
-  #|返回 [[使用指南]]，了解 [[局部图谱]] 的实现。
-  #|
-  #|#moonbit #语言
+    #|
+    #|MoonBit 1.0 提供：
+    #|
+    #|- 强类型与模式匹配
+    #|- 零成本泛型
+    #|- 可编译到 **JavaScript**、WebAssembly 与原生平台
+    #|- 内置 JSON 与字符串处理
+    #|
+    #|返回 [[使用指南]]，了解 [[局部图谱]] 的实现。
+    #|
+    #|#moonbit #语言
   content
 }
 

@@ -1,8 +1,8 @@
 import {
-  "moon_orbit/src/parser" @parser,
-  "moon_orbit/src/graph" @graph,
-  "moon_orbit/src/layout" @layout,
-  "moonbitlang/core/json" @json,
+  "moon_orbit/src/parser",
+  "moon_orbit/src/graph",
+  "moon_orbit/src/layout",
+  "moonbitlang/core/json",
 }
 
 pkgtype(kind: "foreign_library")

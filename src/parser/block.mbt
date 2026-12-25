@@ -14,7 +14,7 @@ priv struct SLine {
 
 ///|
 fn make_line(text : String, column : Int32, line_no : Int32) -> SLine {
-  { text, column, line_no, lazy_continuation: false }
+  { text, column, line_no, lazy_continuation: false, }
 }
 
 ///|
@@ -212,7 +212,7 @@ fn thematic_break_marker(line : SLine) -> Bool {
 }
 
 ///|
-fn setext_underline_level(line : SLine) -> Int? {
+fn setext_underline_level(line : SLine) -> Int32? {
   let text = line.text
   let (indent, idx, _) = leading_info(line)
   if indent > 3 || idx >= text.length() {
@@ -242,7 +242,7 @@ fn setext_underline_level(line : SLine) -> Int? {
 
 ///|
 priv struct AtxHeading {
-  level : Int
+  level : Int32
   content : String
 }
 
@@ -288,7 +288,7 @@ fn parse_atx_heading(line : SLine) -> AtxHeading? {
       content = trim_right_space(content[0:end].to_owned())
     }
   }
-  Some({ level: hashes.to_int(), content })
+  Some({ level: hashes.to_int(), content, })
 }
 
 ///|
@@ -328,12 +328,7 @@ fn parse_fence_open(line : SLine) -> FenceOpen? {
       j += 1
     }
   }
-  Some({
-    marker,
-    length: run,
-    indent,
-    info: trim_space(text[i:].to_owned()),
-  })
+  Some({ marker, length: run, indent, info: trim_space(text[i:].to_owned()), })
 }
 
 ///|
@@ -389,7 +384,7 @@ fn strip_quote_marker(line : SLine) -> SLine? {
 ///|
 priv struct ListMarker {
   ordered : Bool
-  start : Int
+  start : Int32
   bullet : Char
   delimiter : Char
   content_indent : Int32
@@ -739,14 +734,13 @@ fn html_type_6(text : String, idx : Int32) -> Bool {
   }
   let name = text[name_start:i].to_lower()
   let tags : Array[String] = [
-    "address", "article", "aside", "base", "basefont", "blockquote", "body",
-    "caption", "center", "col", "colgroup", "dd", "details", "dialog", "dir",
-    "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form",
-    "frame", "frameset", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header",
-    "hr", "html", "iframe", "legend", "li", "link", "main", "menu", "menuitem",
-    "nav", "noframes", "ol", "optgroup", "option", "p", "param", "search",
-    "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead",
-    "title", "tr", "track", "ul",
+    "address", "article", "aside", "base", "basefont", "blockquote", "body", "caption",
+    "center", "col", "colgroup", "dd", "details", "dialog", "dir", "div", "dl", "dt",
+    "fieldset", "figcaption", "figure", "footer", "form", "frame", "frameset", "h1",
+    "h2", "h3", "h4", "h5", "h6", "head", "header", "hr", "html", "iframe", "legend",
+    "li", "link", "main", "menu", "menuitem", "nav", "noframes", "ol", "optgroup",
+    "option", "p", "param", "search", "section", "summary", "table", "tbody", "td",
+    "tfoot", "th", "thead", "title", "tr", "track", "ul",
   ]
   let mut found = false
   let mut t = 0
@@ -794,7 +788,10 @@ fn html_type_7(text : String, idx : Int32) -> Bool {
       None => return false
     }
     let name = text[idx + 1:name_end].to_lower()
-    if name == "pre" || name == "script" || name == "style" || name == "textarea" {
+    if name == "pre" ||
+      name == "script" ||
+      name == "style" ||
+      name == "textarea" {
       return false
     }
   }
@@ -810,7 +807,7 @@ fn html_type_7(text : String, idx : Int32) -> Bool {
 }
 
 ///|
-fn html_block_start(line : SLine) -> Int? {
+fn html_block_start(line : SLine) -> Int32? {
   let text = line.text
   let (indent, idx, _) = leading_info(line)
   if indent > 3 || idx >= text.length() {
@@ -844,7 +841,7 @@ fn html_block_start(line : SLine) -> Int? {
 }
 
 ///|
-fn html_block_end_condition(text : String, html_type : Int) -> Bool {
+fn html_block_end_condition(text : String, html_type : Int32) -> Bool {
   if html_type == 1 {
     contains_ci(text, "</pre>") ||
     contains_ci(text, "</script>") ||
@@ -1020,8 +1017,7 @@ fn parse_destination(text : String, from : Int32) -> DestResult? {
             return None
           }
           depth -= 1
-        } else if (c.to_int() < 32 && c.to_int() != 0) ||
-          c.to_int() == 127 {
+        } else if (c.to_int() < 32 && c.to_int() != 0) || c.to_int() == 127 {
           return None
         }
         i += 1
@@ -1068,7 +1064,7 @@ fn parse_title(text : String, from : Int32) -> TitleResult? {
       if next < n {
         next += 1
       }
-      return Some({ value, next })
+      return Some({ value, next, })
     } else if opener == '(' && c == '(' {
       return None
     } else {
@@ -1148,7 +1144,7 @@ fn parse_ref_definition(text : String, pos : Int32) -> RefDefResult? {
     return None
   }
   if next >= 0 {
-    Some({ label, destination: destination.value, title, next })
+    Some({ label, destination: destination.value, title, next, })
   } else {
     let mut fallback = skip_space_tabs(text, after_dest)
     if fallback < n && char_at(text, fallback) == '\n' {
@@ -1156,12 +1152,7 @@ fn parse_ref_definition(text : String, pos : Int32) -> RefDefResult? {
     } else if fallback < n {
       return None
     }
-    Some({
-      label,
-      destination: destination.value,
-      title: None,
-      next: fallback,
-    })
+    Some({ label, destination: destination.value, title: None, next: fallback, })
   }
 }
 
@@ -1277,10 +1268,10 @@ fn update_tip(tip : Tip, line : SLine) -> Tip {
           }
         None => ()
       }
-      if (parse_atx_heading(line) is Some(_)) || thematic_break_marker(line) {
+      if parse_atx_heading(line) is Some(_) || thematic_break_marker(line) {
         return TipOther
       }
-      if tip_is_paragraph(tip) && (setext_underline_level(line) is Some(_)) {
+      if tip_is_paragraph(tip) && setext_underline_level(line) is Some(_) {
         return TipOther
       }
       match strip_quote_marker(line) {
@@ -1309,8 +1300,8 @@ fn interrupts_paragraph(line : SLine) -> Bool {
   if indent > 3 {
     return false
   }
-  if (parse_fence_open(line) is Some(_)) ||
-    (parse_atx_heading(line) is Some(_)) ||
+  if parse_fence_open(line) is Some(_) ||
+    parse_atx_heading(line) is Some(_) ||
     thematic_break_marker(line) {
     return true
   }
@@ -1318,10 +1309,7 @@ fn interrupts_paragraph(line : SLine) -> Bool {
     return true
   }
   match html_block_start(line) {
-    Some(html_type) =>
-      if html_type != 7 {
-        return true
-      }
+    Some(html_type) => if html_type != 7 { return true }
     None => ()
   }
   match parse_list_marker(line) {
@@ -1425,11 +1413,7 @@ fn parse_fenced_code(
   } else {
     join_strings(content, "\n") + "\n"
   }
-  let info = if fence.info.length() == 0 {
-    None
-  } else {
-    Some(fence.info)
-  }
+  let info = if fence.info.length() == 0 { None } else { Some(fence.info) }
   let _ = refs
   (
     {
@@ -1445,7 +1429,7 @@ fn parse_fenced_code(
 fn parse_html_block(
   lines : Array[SLine],
   start : Int32,
-  html_type : Int,
+  html_type : Int32,
   refs : RefMap,
 ) -> (BlockNode, Int32) {
   let n = lines.length()
@@ -1490,7 +1474,7 @@ fn parse_paragraph(
   let content : Array[String] = []
   let content_lines : Array[SLine] = []
   let mut j = start
-  let mut underline_level : Int? = None
+  let mut underline_level : Int32? = None
   while j < n {
     let line = lines[j]
     if !line.lazy_continuation {
@@ -1540,7 +1524,7 @@ fn parse_paragraph(
       ([node], j + 1)
     }
     None => {
-      let node = { block: Paragraph(block_text), start_line, end_line }
+      let node = { block: Paragraph(block_text), start_line, end_line, }
       ([node], j)
     }
   }
@@ -1637,15 +1621,15 @@ fn collect_list_item(
         k += 1
       }
       if !has_content {
-        return { lines: item_lines, next: k, end_line }
+        return { lines: item_lines, next: k, end_line, }
       }
       if k >= n {
-        return { lines: item_lines, next: k, end_line }
+        return { lines: item_lines, next: k, end_line, }
       }
       let next_line = lines[k]
       let next_indent = leading_columns(next_line)
       if next_indent < marker.content_indent {
-        return { lines: item_lines, next: k, end_line }
+        return { lines: item_lines, next: k, end_line, }
       }
       while j < k {
         let blank = lines[j]
@@ -1675,9 +1659,9 @@ fn collect_list_item(
         j += 1
       } else {
         let is_thematic = indent <= 3 && thematic_break_marker(line)
-        let is_marker = indent <= 3 && (parse_list_marker(line) is Some(_))
+        let is_marker = indent <= 3 && parse_list_marker(line) is Some(_)
         if is_thematic || is_marker {
-          return { lines: item_lines, next: j, end_line }
+          return { lines: item_lines, next: j, end_line, }
         }
         if tip_is_paragraph(tip) &&
           (line.lazy_continuation || !interrupts_paragraph(line)) {
@@ -1690,12 +1674,12 @@ fn collect_list_item(
           end_line = line.line_no
           j += 1
         } else {
-          return { lines: item_lines, next: j, end_line }
+          return { lines: item_lines, next: j, end_line, }
         }
       }
     }
   }
-  { lines: item_lines, next: j, end_line }
+  { lines: item_lines, next: j, end_line, }
 }
 
 ///|
@@ -1818,7 +1802,7 @@ fn parse_blocks(
           end_line: line.line_no,
         })
         i += 1
-      } else if !line.lazy_continuation && (parse_atx_heading(line) is Some(_)) {
+      } else if !line.lazy_continuation && parse_atx_heading(line) is Some(_) {
         let heading = parse_atx_heading(line).unwrap()
         blocks.push({
           block: Heading(heading.level, heading.content),
@@ -1826,12 +1810,12 @@ fn parse_blocks(
           end_line: line.line_no,
         })
         i += 1
-      } else if !line.lazy_continuation && (parse_fence_open(line) is Some(_)) {
+      } else if !line.lazy_continuation && parse_fence_open(line) is Some(_) {
         let fence = parse_fence_open(line).unwrap()
         let (node, next) = parse_fenced_code(lines, i, fence, refs)
         blocks.push(node)
         i = next
-      } else if !line.lazy_continuation && (html_block_start(line) is Some(_)) {
+      } else if !line.lazy_continuation && html_block_start(line) is Some(_) {
         let html_type = html_block_start(line).unwrap()
         let (node, next) = parse_html_block(lines, i, html_type, refs)
         blocks.push(node)
@@ -1840,11 +1824,11 @@ fn parse_blocks(
         let (node, next) = parse_indented_code(lines, i, refs)
         blocks.push(node)
         i = next
-      } else if !line.lazy_continuation && (strip_quote_marker(line) is Some(_)) {
+      } else if !line.lazy_continuation && strip_quote_marker(line) is Some(_) {
         let (node, next) = parse_block_quote(lines, i, refs, options)
         blocks.push(node)
         i = next
-      } else if !line.lazy_continuation && (parse_list_marker(line) is Some(_)) {
+      } else if !line.lazy_continuation && parse_list_marker(line) is Some(_) {
         let marker = parse_list_marker(line).unwrap()
         let (node, next) = parse_list(lines, i, marker, refs, options)
         blocks.push(node)
@@ -1855,7 +1839,7 @@ fn parse_blocks(
         i = collect_footnote(lines, i, refs)
       } else if options.gfm &&
         !line.lazy_continuation &&
-        (table_start(lines, i) is Some(_)) {
+        table_start(lines, i) is Some(_) {
         let table = table_start(lines, i).unwrap()
         let (node, next) = parse_table(lines, i, table)
         blocks.push(node)

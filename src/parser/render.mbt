@@ -222,7 +222,7 @@ fn parse_task_marker(text : String) -> TaskMarker? {
   if separator != ' ' && separator != '\t' {
     return None
   }
-  Some({ checked, content: text[4:].to_owned() })
+  Some({ checked, content: text[4:].to_owned(), })
 }
 
 ///|
@@ -270,14 +270,19 @@ fn render_compat_block(node : BlockNode, ctx : EditorContext) -> String {
       let tag = level.to_string()
       let inline = render_inline(compat_inline_text(text), ctx, true)
       let attr = match ctx.outline {
-        Some(outline) => " id=\"" + escape_attr(outline.add(level, trim_space(visible_text(inline)))) + "\""
+        Some(outline) =>
+          " id=\"" +
+          escape_attr(outline.add(level, trim_space(visible_text(inline)))) +
+          "\""
         None => ""
       }
       "<h" + tag + attr + ">" + inline + "</h" + tag + ">"
     }
     ThematicBreak => "<hr />"
     CodeBlock(_, literal) =>
-      "<pre><code>" + escape_html(strip_final_newline(literal)) + "</code></pre>"
+      "<pre><code>" +
+      escape_html(strip_final_newline(literal)) +
+      "</code></pre>"
     HtmlBlock(raw) => raw
     Callout(h, children) =>
       render_callout(h, render_compat_blocks(children, ctx))

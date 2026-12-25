@@ -191,12 +191,12 @@ fn table_start(lines : Array[SLine], index : Int32) -> TableStart? {
   if alignments.length() != header.length() {
     return None
   }
-  Some({ header, alignments, next: next_index + 1 })
+  Some({ header, alignments, next: next_index + 1, })
 }
 
 ///|
 /// Pad or truncate a body row to the header width.
-fn normalize_table_row(cells : Array[String], width : Int) -> Array[String] {
+fn normalize_table_row(cells : Array[String], width : Int32) -> Array[String] {
   let row : Array[String] = []
   let mut i = 0
   while i < width {

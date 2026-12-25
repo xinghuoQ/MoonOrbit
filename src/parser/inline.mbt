@@ -115,7 +115,11 @@ fn unescape_backslashes(s : String) -> String {
 }
 
 ///|
-fn write_escaped_mode(sb : StringBuilder, c : Char, escape_quote : Bool) -> Unit {
+fn write_escaped_mode(
+  sb : StringBuilder,
+  c : Char,
+  escape_quote : Bool,
+) -> Unit {
   if c == '&' {
     sb.write_string("&amp;")
   } else if c == '<' {
@@ -453,11 +457,7 @@ fn can_close_underscore(text : String, start : Int32, run : Int32) -> Bool {
 }
 
 ///|
-fn find_underscore_close(
-  text : String,
-  from : Int32,
-  run : Int32,
-) -> Int32? {
+fn find_underscore_close(text : String, from : Int32, run : Int32) -> Int32? {
   let n = text.length()
   let mut i = from
   while i < n {
@@ -540,7 +540,7 @@ fn record_link(
   alias_opt : String?,
 ) -> Unit {
   if !contains_link(links, target, alias_opt) {
-    links.push({ target: target, alias_text: alias_opt })
+    links.push({ target, alias_text: alias_opt, })
   }
 }
 
@@ -564,22 +564,22 @@ fn wiki_link_html(target : String, alias_opt : String?) -> String {
 fn parse_markdown_link(s : String, start : Int32) -> (String, String, Int32)? {
   match find_char_from(s, start + 1, ']') {
     None => None
-    Some(bracket) => {
+    Some(bracket) =>
       if bracket + 1 < s.length() && char_at(s, bracket + 1) == '(' {
         match find_char_from(s, bracket + 2, ')') {
           None => None
-          Some(paren) => {
-            Some((
-              s[start + 1:bracket].to_owned(),
-              s[bracket + 2:paren].to_owned(),
-              paren + 1,
-            ))
-          }
+          Some(paren) =>
+            Some(
+              (
+                s[start + 1:bracket].to_owned(),
+                s[bracket + 2:paren].to_owned(),
+                paren + 1,
+              ),
+            )
         }
       } else {
         None
       }
-    }
   }
 }
 
@@ -635,11 +635,7 @@ fn starts_with_at(text : String, at : Int32, needle : String) -> Bool {
 }
 
 ///|
-fn find_sequence_from(
-  text : String,
-  from : Int32,
-  needle : String,
-) -> Int32? {
+fn find_sequence_from(text : String, from : Int32, needle : String) -> Int32? {
   let n = text.length()
   let mut i = from
   while i + needle.length() <= n {
@@ -693,7 +689,7 @@ fn parse_inline_html(text : String, start : Int32) -> Int32? {
 }
 
 ///|
-fn percent_hex(sb : StringBuilder, byte : Int) -> Unit {
+fn percent_hex(sb : StringBuilder, byte : Int32) -> Unit {
   let digits = "0123456789ABCDEF"
   sb.write_char('%')
   sb.write_char(char_at(digits, (byte >> 4) & 0xF))
@@ -822,7 +818,9 @@ fn render_inline_mode(
       char_at(text, i + 1) == '\n' {
       sb.write_string("<br />\n")
       i += 2
-    } else if commonmark && c == '\\' && i + 1 < n &&
+    } else if commonmark &&
+      c == '\\' &&
+      i + 1 < n &&
       is_ascii_punctuation(char_at(text, i + 1)) {
       write_escaped_mode(sb, char_at(text, i + 1), commonmark)
       i += 2
@@ -913,14 +911,9 @@ fn render_inline_mode(
           sb.write_string("</a>")
           i = next
         }
-        None => {
+        None =>
           match render_reference_link(text, i, refs, commonmark) {
-            Some((
-              label,
-              destination,
-              title,
-              next,
-            )) => {
+            Some((label, destination, title, next)) => {
               sb.write_string("<a href=\"")
               sb.write_string(escape_attr(destination))
               sb.write_string("\"")
@@ -944,13 +937,12 @@ fn render_inline_mode(
             None => {
               write_escaped(sb, c)
               i += 1
-        }
             }
           }
       }
     } else if c == '*' && char_at(text, i + 1) == '*' {
       match find_bold_close(text, i + 2, enable_extensions) {
-        Some(close) => {
+        Some(close) =>
           if close > i + 2 {
             sb.write_string("<strong>")
             sb.write_string(
@@ -967,7 +959,6 @@ fn render_inline_mode(
           } else {
             write_escaped_mode(sb, c, commonmark)
             i += 1
-        }
           }
         None => {
           write_escaped_mode(sb, c, commonmark)
@@ -976,7 +967,7 @@ fn render_inline_mode(
       }
     } else if c == '*' {
       match find_italic_close(text, i + 1, enable_extensions) {
-        Some(close) => {
+        Some(close) =>
           if close > i + 1 {
             sb.write_string("<em>")
             sb.write_string(
@@ -994,7 +985,6 @@ fn render_inline_mode(
             write_escaped_mode(sb, c, commonmark)
             i += 1
           }
-        }
         None => {
           write_escaped_mode(sb, c, commonmark)
           i += 1
@@ -1147,12 +1137,7 @@ fn render_reference_link(
   let key = normalize_label(unescape_backslashes(reference))
   match definitions.defs.get(key) {
     Some(definition) =>
-      Some((
-        label,
-        encode_uri(definition.destination),
-        definition.title,
-        next,
-      ))
+      Some((label, encode_uri(definition.destination), definition.title, next))
     None => None
   }
 }

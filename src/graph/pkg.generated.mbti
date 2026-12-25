@@ -66,9 +66,7 @@ pub struct Note {
 pub fn Note::new(String, String, String) -> Self
 pub fn Note::with_folder(String, String, String, String) -> Self
 
-pub struct NoteStore {
-  // private fields
-}
+type NoteStore
 pub fn NoteStore::describe_local(Self, LocalGraph) -> VaultGraph
 pub fn NoteStore::from_notes(Array[Note], canonical_order? : Bool) -> Self
 pub fn NoteStore::get_backlinks(Self, String) -> Array[Note]

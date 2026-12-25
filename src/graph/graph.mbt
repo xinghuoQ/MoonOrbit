@@ -119,13 +119,13 @@ priv struct GhostAssignment {
 /// The note vault: owns every note plus the live outgoing-link and tag
 /// indexes. Every mutation rebuilds the index so queries never observe stale
 /// links or tags.
-pub struct NoteStore {
-  priv targets : Map[String, String]
-  priv notes : Array[Note]
-  priv mut links : Array[LinkRecord]
-  priv mut tags : Array[TagRecord]
-  priv mut aliases : Array[Array[String]]
-  priv mut stats : Array[@parser.DocumentStats]
+struct NoteStore {
+  targets : Map[String, String]
+  notes : Array[Note]
+  mut links : Array[LinkRecord]
+  mut tags : Array[TagRecord]
+  mut aliases : Array[Array[String]]
+  mut stats : Array[@parser.DocumentStats]
 }
 
 ///|

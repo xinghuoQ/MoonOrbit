@@ -1,5 +1,9 @@
 import {
   "moon_orbit/src/bridge",
+  "moon_orbit/src/graph",
+  "moon_orbit/src/layout",
+  "moon_orbit/src/parser",
+  "moonbitlang/core/json",
 }
 
 pkgtype(kind: "executable")

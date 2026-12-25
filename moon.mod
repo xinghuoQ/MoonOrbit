@@ -1,9 +1,23 @@
 name = "moon_orbit"
 
-version = "1.1.0"
+version = "1.2.0"
 
 license = "MIT AND BSD-3-Clause"
 
+repository = "https://github.com/xinghuoQ/MoonOrbit"
+
+readme = "README.md"
+
+keywords = [
+  "markdown",
+  "commonmark",
+  "wikilink",
+  "knowledge-graph",
+  "graph-layout",
+  "editor",
+  "wasm-gc",
+]
+
 preferred_target = "js"
 
-description = "Dual-link Markdown editor and local graph engine powered by MoonBit."
+description = "Local-first dual-link Markdown editor, CommonMark 0.31.2 parser, and knowledge graph engine written in MoonBit."

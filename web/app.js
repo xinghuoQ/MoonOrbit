@@ -10,14 +10,20 @@
 
 import {
   compute_workspace_json,
+  export_vault_json,
   get_sample_notes_json,
+  import_vault_json,
   query_notes_json,
   render_markdown_json,
+  suggest_links_json,
+  vault_insights_json,
 } from './bridge.js';
 import { bindQuickSearch } from './search.js';
 import { renderExplorer } from './explorer.js';
 import { createGraphControls } from './graph-controls.js';
 import { createGraphView } from './graph-view.js';
+import { bindWikilinkSuggest } from './wikilink-suggest.js';
+import { bindVaultTools } from './vault-insights.js';
 
 const STORAGE_KEY = 'moonorbit.vault.v1';
 const SAMPLE_ACTIVE_ID = 'guide';
@@ -81,6 +87,13 @@ const els = {
   importInput: $('#import-input'),
   exportBtn: $('#export-btn'),
   resetSampleBtn: $('#reset-sample-btn'),
+  exportVaultBtn: $('#export-vault-btn'),
+  importVaultBtn: $('#import-vault-btn'),
+  importVaultInput: $('#import-vault-input'),
+  insightsBtn: $('#insights-btn'),
+  insightsDialog: $('#vault-insights'),
+  insightsBody: $('#insights-body'),
+  wikilinkSuggest: $('#wikilink-suggest'),
   noteCount: $('#note-count'),
   tagBar: $('#tag-bar'),
   tagFilterState: $('#tag-filter-state'),
@@ -1733,6 +1746,85 @@ function bindEvents() {
   els.graphZoomIn.addEventListener('click', () => graphView.zoomIn());
   els.graphZoomOut.addEventListener('click', () => graphView.zoomOut());
   els.graphReset.addEventListener('click', () => graphView.reset());
+
+  bindWikilinkSuggest({
+    editor: els.editor,
+    popover: els.wikilinkSuggest,
+    suggest(query) {
+      try {
+        const data = JSON.parse(
+          suggest_links_json(
+            JSON.stringify({
+              notes: notesPayload(),
+              query,
+              exclude_id: state.activeId || '',
+              limit: 8,
+            }),
+          ),
+        );
+        return data && data.ok === true ? data.suggestions : [];
+      } catch (error) {
+        console.warn('MoonBit 双链补全失败。', error);
+        return [];
+      }
+    },
+    onInserted: notifyEditorChanged,
+  });
+
+  bindVaultTools({
+    exportBtn: els.exportVaultBtn,
+    importBtn: els.importVaultBtn,
+    importInput: els.importVaultInput,
+    insightsBtn: els.insightsBtn,
+    dialog: els.insightsDialog,
+    body: els.insightsBody,
+    getRequestPayload() {
+      return {
+        notes: notesPayload(),
+        folders: allFolders(),
+        active_id: state.activeId || '',
+      };
+    },
+    runExport(payload) {
+      return JSON.parse(export_vault_json(JSON.stringify(payload)));
+    },
+    runImport(rawJson) {
+      return JSON.parse(import_vault_json(rawJson));
+    },
+    runInsights() {
+      return JSON.parse(
+        vault_insights_json(JSON.stringify({ notes: notesPayload(), top_limit: 5 })),
+      );
+    },
+    onApplyVault({ notes, folders, activeId }) {
+      state.notes = notes;
+      state.folders = uniqueFolders(folders);
+      state.activeId = activeId;
+      state.search = '';
+      state.activeTag = '';
+      state.filterMatches = null;
+      state.editorNoteId = null;
+      state.graphSignature = null;
+      state.expandedFolders = new Set(['', ...state.folders]);
+      const active = activeNote();
+      state.selectedFolder = active ? normalizeFolder(active.folder) : DEFAULT_FOLDER;
+      els.searchInput.value = '';
+      persist();
+      refreshTagCache();
+      loadEditor({ force: true });
+      renderTree();
+      updateFolderSelect();
+      computeAndRender();
+    },
+    onSelectNote: selectNote,
+    onOpenTitle: openByTitle,
+    onFilterTag(tag) {
+      state.activeTag = tag;
+      refreshQueryState();
+      renderTree();
+    },
+    toast,
+  });
 }
 
 function bindGlobalShortcuts() {

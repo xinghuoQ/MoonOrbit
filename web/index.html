@@ -77,7 +77,13 @@
         <button id="export-btn" type="button" class="btn btn-soft" title="导出当前文档（Ctrl+S）" aria-keyshortcuts="Control+S Meta+S">导出 .md</button>
         <button id="reset-sample-btn" type="button" class="btn btn-soft">重置示例</button>
       </div>
+      <div class="left-actions left-actions-secondary">
+        <button id="export-vault-btn" type="button" class="btn btn-soft" title="导出整库 JSON 备份">导出备份</button>
+        <button id="import-vault-btn" type="button" class="btn btn-soft" title="从 JSON 备份恢复整库">恢复备份</button>
+        <button id="insights-btn" type="button" class="btn btn-soft" title="查看知识库健康度与枢纽统计">库洞察</button>
+      </div>
       <input id="import-input" type="file" accept=".md,text/markdown" multiple hidden>
+      <input id="import-vault-input" type="file" accept=".json,application/json" hidden>
 
       <div class="tag-filter">
         <div class="tag-filter-head">
@@ -151,6 +157,7 @@
         <nav id="outline" aria-label="文档大纲" hidden></nav>
         <section class="editor-pane" aria-label="Markdown 编辑区">
           <textarea id="editor" spellcheck="false" placeholder="# 开始写作…&#10;&#10;使用 [[双链]] 连接其他笔记，使用 #标签 分类。"></textarea>
+          <div id="wikilink-suggest" class="wikilink-suggest" role="listbox" aria-label="双链补全候选" hidden></div>
         </section>
         <section class="preview-pane" aria-label="实时预览">
           <article id="preview" class="markdown-body"></article>
@@ -234,6 +241,16 @@
     </header>
     <div id="quick-results" role="listbox" aria-label="搜索结果"></div>
     <footer><span id="quick-count" role="status"></span><span>↑ ↓ 选择　↵ 打开</span></footer>
+  </dialog>
+  <dialog id="vault-insights" class="insights-dialog" aria-label="知识库洞察">
+    <header class="insights-head">
+      <div>
+        <h2>知识库洞察</h2>
+        <p>由 MoonBit 引擎实时计算的整库图谱与内容健康度</p>
+      </div>
+      <button type="button" data-close aria-label="关闭知识库洞察">Esc</button>
+    </header>
+    <div id="insights-body" class="insights-body"></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./app.js"></script>

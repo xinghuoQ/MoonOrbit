@@ -124,12 +124,14 @@ pub struct NoteStore {
   priv notes : Array[Note]
   priv mut links : Array[LinkRecord]
   priv mut tags : Array[TagRecord]
+  priv mut aliases : Array[Array[String]]
+  priv mut stats : Array[@parser.DocumentStats]
 }
 
 ///|
 /// Create an empty note store.
 pub fn NoteStore::new() -> NoteStore {
-  { notes: [], links: [], tags: [], targets: {}, }
+  { notes: [], links: [], tags: [], targets: {}, aliases: [], stats: [], }
 }
 
 ///|
@@ -626,6 +628,8 @@ fn contains_link_between(
 fn rebuild_index(store : NoteStore) -> Unit {
   let links : Array[LinkRecord] = []
   let tags : Array[TagRecord] = []
+  let aliases : Array[Array[String]] = []
+  let stats : Array[@parser.DocumentStats] = []
   let ghosts : Array[GhostAssignment] = []
   // Index all names before resolving forward links. First insertion wins
   // within each tier, even when the alias owner precedes a matching title.
@@ -655,6 +659,8 @@ fn rebuild_index(store : NoteStore) -> Unit {
     let current = store.notes[i]
     let parsed = parsed_notes[i]
     tags.push({ id: current.id, tags: parsed.tags, })
+    aliases.push(parsed.aliases)
+    stats.push(parsed.stats)
     let mut j = 0
     while j < parsed.links.length() {
       let label = parsed.links[j].target
@@ -678,6 +684,8 @@ fn rebuild_index(store : NoteStore) -> Unit {
   }
   store.links = links
   store.tags = tags
+  store.aliases = aliases
+  store.stats = stats
 }
 
 ///|

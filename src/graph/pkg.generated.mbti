@@ -26,6 +26,30 @@ pub struct GraphNode {
   tags : Array[String]
 }
 
+#derive(@json.ToJson)
+pub struct HubNote {
+  id : String
+  title : String
+  folder : String
+  degree : Int32
+  in_degree : Int32
+  out_degree : Int32
+}
+
+#derive(@json.ToJson)
+pub struct LinkSuggestion {
+  id : String
+  title : String
+  folder : String
+  exists : Bool
+  insert_text : String
+  matched_alias : String?
+  match_in : String
+  score : Int32
+  title_segments : Array[SearchSegment]
+  alias_segments : Array[SearchSegment]
+}
+
 pub struct LocalGraph {
   center_id : String
   depth : Int32
@@ -63,7 +87,16 @@ pub fn NoteStore::remove_note(Self, String) -> Bool
 pub fn NoteStore::resolve_target(Self, String) -> String?
 pub fn NoteStore::search_notes(Self, String) -> Array[Note]
 pub fn NoteStore::set_note_folder(Self, String, String) -> Bool
+pub fn NoteStore::suggest_link_targets(Self, String, exclude_id? : String, limit? : Int32) -> Array[LinkSuggestion]
 pub fn NoteStore::upsert_note(Self, Note) -> Unit
+pub fn NoteStore::vault_insights(Self, top_limit? : Int32) -> VaultInsights
+
+#derive(@json.ToJson)
+pub struct NoteSummary {
+  id : String
+  title : String
+  folder : String
+}
 
 #derive(@json.ToJson)
 pub struct SearchResult {
@@ -83,10 +116,34 @@ pub struct SearchSegment {
   matched : Bool
 }
 
+#derive(@json.ToJson)
+pub struct TagStat {
+  tag : String
+  count : Int32
+}
+
 pub struct VaultGraph {
   center_id : String
   nodes : Array[VaultNode]
   edges : Array[GraphEdge]
+}
+
+#derive(@json.ToJson)
+pub struct VaultInsights {
+  note_count : Int32
+  folder_count : Int32
+  tag_count : Int32
+  link_count : Int32
+  resolved_link_count : Int32
+  unresolved_count : Int32
+  orphan_count : Int32
+  total_words : Int32
+  total_chars : Int32
+  total_headings : Int32
+  top_hubs : Array[HubNote]
+  orphans : Array[NoteSummary]
+  unresolved_targets : Array[String]
+  top_tags : Array[TagStat]
 }
 
 pub struct VaultNode {

@@ -1,5 +1,7 @@
 # MoonOrbit（月轨）— 基于 MoonBit 的双链 Markdown 编辑器与局部图谱引擎
 
+> **文档说明**：本文档为项目启动阶段的初始 MVP 规划草案。当前最新版本（`v1.2.0`）已超出最初 MVP 范围，完整能力、架构与更新记录请参见 [README.md](./README.md)、[CHANGELOG.md](./CHANGELOG.md) 与 [docs/architecture.md](./docs/architecture.md)。
+
 ## 1. 项目定位与目标
 MoonOrbit 是一个面向 2026 MoonBit 黑客松的开源项目，结合了 MarkText 的清爽实时预览体验与 Obsidian 的局部关系图谱（Local Graph）能力。
 采用 **“重 MoonBit 核心引擎 + 轻 Web 界面”** 架构：所有解析、双链索引、图谱计算与节点布局均由 MoonBit 实现并编译为 JS，前端仅保留极简原生 HTML/CSS/JS 作为渲染外壳。

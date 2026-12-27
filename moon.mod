@@ -1,6 +1,6 @@
-name = "moon_orbit"
+name = "xinghuoQ/moon_orbit"
 
-version = "1.2.0"
+version = "0.1.0"
 
 license = "MIT AND BSD-3-Clause"
 

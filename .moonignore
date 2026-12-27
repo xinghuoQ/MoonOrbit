@@ -1,0 +1,15 @@
+# Build outputs, local caches, and generated artifacts
+_build/
+target/
+.mooncakes/
+.moonagent/
+.spec-cache/
+.openseek/
+.github/
+.DS_Store
+web/bridge.js
+*.wasm
+*.log
+
+# Heavy demo screenshots/GIF (hosted on GitHub; keep lightweight SVG banners)
+assets/demo/

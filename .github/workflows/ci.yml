@@ -66,3 +66,6 @@ jobs:
 
       - name: Run JS bridge & web module integration checks
         run: node scripts/test-bridge.mjs
+
+      - name: Verify mooncakes.io package manifest
+        run: moon package --list

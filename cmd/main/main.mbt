@@ -33,7 +33,9 @@ fn parse_sample_notes() -> Array[@graph.Note] {
 
 ///|
 fn main {
-  println("MoonOrbit v1.2.0 — MoonBit Markdown & Knowledge Graph Engine")
+  println(
+    "MoonOrbit (xinghuoQ/moon_orbit 0.1.0) — MoonBit Markdown & Knowledge Graph Engine",
+  )
   println("Status: " + @bridge.bridge_status())
   println("")
 

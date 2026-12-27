@@ -1,5 +1,5 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "moon_orbit/src/parser"
+// Generated file, DON'T EDIT IT
+package "xinghuoQ/moon_orbit/src/parser"
 
 import {
   "moonbitlang/core/json",

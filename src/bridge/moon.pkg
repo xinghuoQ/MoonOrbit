@@ -1,7 +1,7 @@
 import {
-  "moon_orbit/src/parser",
-  "moon_orbit/src/graph",
-  "moon_orbit/src/layout",
+  "xinghuoQ/moon_orbit/src/parser",
+  "xinghuoQ/moon_orbit/src/graph",
+  "xinghuoQ/moon_orbit/src/layout",
   "moonbitlang/core/json",
 }
 

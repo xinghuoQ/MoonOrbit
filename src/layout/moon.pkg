@@ -1,4 +1,4 @@
 import {
-  "moon_orbit/src/graph",
+  "xinghuoQ/moon_orbit/src/graph",
   "moonbitlang/core/math",
 }

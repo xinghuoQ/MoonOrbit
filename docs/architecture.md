@@ -46,7 +46,8 @@ The web app sends notes and view settings to the JS bridge. MoonBit parses the a
 
 ```text
 MoonOrbit/
-├── moon.mod                     # version 1.2.0
+├── moon.mod                     # xinghuoQ/moon_orbit@0.1.0 (mooncakes.io)
+├── .moonignore                  # package exclusions for moon publish
 ├── README.md / README.en.md
 ├── CHANGELOG.md
 ├── PRD.md

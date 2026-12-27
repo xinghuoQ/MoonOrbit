@@ -2,7 +2,7 @@
 
 # 可复现验证与性能基准 · Verification and benchmarks
 
-**v1.2.0 release snapshot** · Run the commands below from the repository root with MoonBit and Node.js 18+. The first spec run downloads the official cases. Each JS workload uses 10 warmups and 40 timed runs. Times are in milliseconds and throughput uses UTF-8 input bytes. Both workspace cases process 50 notes. Wasm-GC passes the suite, CLI showcase and a basic module call. Its string ABI requires a host adapter for arbitrary JS text, so only JS timings are reported.
+**`xinghuoQ/moon_orbit@0.1.0` (`moonc v1.0.0-rc3`) release snapshot** · Run the commands below from the repository root with MoonBit (`moonc >= 1.0.0-rc3`) and Node.js 18+. The first spec run downloads the official cases. Each JS workload uses 10 warmups and 40 timed runs. Times are in milliseconds and throughput uses UTF-8 input bytes. Both workspace cases process 50 notes. Wasm-GC passes the suite, CLI showcase and a basic module call. Its string ABI requires a host adapter for arbitrary JS text, so only JS timings are reported.
 
 ## 终审记录 · Release checks
 
@@ -16,6 +16,7 @@
 | `moon test` | JS 327 / 327，失败 0 |
 | `moon test --target wasm-gc` | Wasm-GC 327 / 327，失败 0 |
 | `moon run cmd/main` & `--target wasm-gc` | 双后端输出一致，覆盖解析、洞察、补全、检索与布局 |
+| `moon package --list` | 通过，生成干净的 `xinghuoQ-moon_orbit-0.1.0.zip`（排除演示大图与缓存） |
 | `node scripts/check-commonmark-spec.mjs --strict` | `Total: 652 / 652 (100.00%)`，退出码 0 |
 | `node scripts/test-bridge.mjs` | 10 个桥接导出函数与 7 个前端模块校验全部通过 |
 | `node scripts/bench.mjs` | 两个后端构建成功，四组 JS 负载通过结果校验 |
@@ -23,20 +24,20 @@
 
 规范脚本首次下载 [CommonMark 0.31.2 官方用例](https://spec.commonmark.org/0.31.2/spec.json)，缓存至 `.spec-cache/spec-0.31.2.json`。脚本加载 JS release 桥接模块，逐条比较 `render_commonmark` 的输出和期望 HTML。严格模式遇到任何不一致都会返回非零退出码。
 
-`.\scripts\build-wasm.ps1` 在本次 Windows 环境通过 PowerShell 执行，在 `_build/wasm-gc/release/` 下报告 `main.wasm` 338.11 KB 和 `bridge.wasm` 361.88 KB。
+`.\scripts\build-wasm.ps1` 在本次 Windows 环境通过 PowerShell 执行，在 `_build/wasm-gc/release/` 下报告 `main.wasm` 341.21 KB 和 `bridge.wasm` 364.38 KB。
 
 ## JS 性能 · JS release benchmarks
 
-本次环境为 Windows x64（10.0.26200），Intel Core i7-13620H，Node.js v24.18.0，moon 0.1.20261207（moonc v1.0.0-rc2）。下表取自一次 `node scripts/bench.mjs` 文本输出。不同机器和系统负载会影响耗时。
+本次环境为 Windows x64（10.0.26200），Intel Core i7-13620H，Node.js v24.18.0，moon 0.1.20261218（moonc v1.0.0-rc3+59b6157b9）。下表取自一次 `node scripts/bench.mjs` 文本输出。不同机器和系统负载会影响耗时。
 
 每组使用内存生成的固定输入，预热 10 次，计时 40 次。p50 为中位数，p95 为第 95 百分位耗时。吞吐量用 UTF-8 输入大小除以平均耗时计算，1 KB = 1024 字节。
 
 | 负载 | 输入 KB | 平均 ms | p50 ms | p95 ms | KB/s |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| CommonMark 长文档 | 29.99 | 5.059 | 4.843 | 6.989 | 5927.4 |
-| Rich Markdown 富语法文档 | 18.76 | 4.275 | 4.156 | 5.556 | 4389.7 |
-| Workspace local · 局部 2 跳 | 14.62 | 2.167 | 2.123 | 2.824 | 6748.3 |
-| Workspace global · 整库星图 | 14.62 | 3.079 | 2.949 | 3.987 | 4749.3 |
+| CommonMark 长文档 | 29.99 | 4.673 | 4.570 | 5.680 | 6417.0 |
+| Rich Markdown 富语法文档 | 18.76 | 4.326 | 4.285 | 5.602 | 4337.8 |
+| Workspace local · 局部 2 跳 | 14.62 | 2.175 | 2.102 | 2.974 | 6721.9 |
+| Workspace global · 整库星图 | 14.62 | 2.722 | 2.710 | 3.301 | 5372.1 |
 
 前两组分别调用 `render_commonmark` 和 `render_markdown_json`。工作区两组使用相同的 50 篇互链笔记、5 个文件夹和 960 × 720 画布，计入解析、索引、布局及响应 JSON 序列化。计时不含构建、输入生成或浏览器绘制。
 
@@ -44,8 +45,8 @@
 
 | 后端 | 文件 | 原始 KB | gzip KB（级别 9） |
 | --- | --- | ---: | ---: |
-| JS | `bridge.js` | 889.90 | 128.20 |
-| Wasm-GC | `bridge.wasm` | 361.88 | 138.76 |
+| JS | `bridge.js` | 930.58 | 130.71 |
+| Wasm-GC | `bridge.wasm` | 364.38 | 139.83 |
 
 本次 Wasm-GC 原始文件较小，gzip 后 JS 文件较小。这里只比较桥接模块，不含页面、样式或其他资源。
 

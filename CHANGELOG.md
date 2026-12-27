@@ -2,6 +2,16 @@
 
 All notable changes to **MoonOrbit（月轨）** are documented in this file.
 
+## [0.1.0 (mooncakes.io)] - 2026-12-27
+
+### Added
+- 正式发布至 **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)**，模块名规范为 `xinghuoQ/moon_orbit`（版本 `0.1.0`，符合 mooncakes.io 当前 `0.x` 规范），支持 `moon add xinghuoQ/moon_orbit` 安装。
+- 新增 [.moonignore](./.moonignore) 精简发包内容，并在 [.github/workflows/ci.yml](./.github/workflows/ci.yml) 中加入 `moon package --list` 持续验证。
+
+### Changed
+- 全面适配并验证于 **`moonc v1.0.0-rc3+59b6157b9`**（修复 `NoteStore` 抽象公开结构体语法，0 警告通过）。
+- 更新双语 README 与基准文档，补充 `moon add` 安装方式、`moon.pkg` 导入示例与 `1.0.0-rc3` 实测性能数据。
+
 ## [1.2.0] - 2026-12-25
 
 ### Added

@@ -10,6 +10,7 @@
 <p align="center">
   <b>简体中文</b> · <a href="./README.en.md">English</a> &nbsp; / &nbsp;
   <a href="https://xinghuoQ.github.io/MoonOrbit/">在线体验</a> ·
+  <a href="https://mooncakes.io/docs/xinghuoQ/moon_orbit">mooncakes.io</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#作为-moonbit-库与-cli-使用">MoonBit 库</a> ·
   <a href="./assets/demo/tour.gif">12 秒演示</a> ·
@@ -22,8 +23,8 @@
 <p align="center">
   <a href="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml"><img src="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <br>
-  <code>v1.2.0</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>327 tests · JS &amp; Wasm-GC</code> &nbsp; <code>Zero npm dependencies</code><br>
-  <a href="./LICENSE">MIT</a> · <a href="./THIRD_PARTY_LICENSES.md">BSD-3-Clause</a>
+  <code>mooncakes: xinghuoQ/moon_orbit@0.1.0</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>327 tests · JS &amp; Wasm-GC</code><br>
+  <code>Zero npm dependencies</code> &nbsp; <a href="./LICENSE">MIT</a> · <a href="./THIRD_PARTY_LICENSES.md">BSD-3-Clause</a>
 </p>
 
 <picture>
@@ -87,12 +88,25 @@ python -m http.server 8080 --directory web
 
 ## 作为 MoonBit 库与 CLI 使用
 
-MoonOrbit 的核心引擎拆分为四个独立、无前端依赖的纯 MoonBit 包，可直接运行 CLI 演示或作为库在 MoonBit 项目中复用：
+MoonOrbit 已发布至 **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)**（要求 `moonc >= 1.0.0-rc3`）。核心引擎拆分为四个独立、无前端依赖的纯 MoonBit 包，可通过 `moon add` 安装或在源码根目录直接运行 CLI 演示：
 
 ```bash
-# 运行纯 MoonBit CLI 演示（覆盖解析、洞见、双链补全、检索与局部/整库布局）
+# 作为依赖安装到你的 MoonBit 项目
+moon add xinghuoQ/moon_orbit
+
+# 或在仓库根目录运行纯 MoonBit CLI 演示（JS 与 Wasm-GC 双端一致）
 moon run cmd/main
 moon run cmd/main --target wasm-gc
+```
+
+在你的 `moon.pkg` 中导入所需子包：
+
+```text
+import {
+  "xinghuoQ/moon_orbit/src/parser",
+  "xinghuoQ/moon_orbit/src/graph",
+  "xinghuoQ/moon_orbit/src/layout",
+}
 ```
 
 在 MoonBit 代码中直接调用核心包：
@@ -115,7 +129,7 @@ let scene = @layout.local_scene(store, local_graph, 800.0, 600.0)
 
 ## 引擎与验证
 
-MoonBit 负责解析、索引、双链补全排序、知识库洞察、高亮分段和布局坐标。网页使用原生 DOM 与 SVG。用 50 篇互链笔记测试时，JS 工作区计算平均耗时为局部 2 跳 **2.167 ms**、整库 **3.079 ms**。这是 v1.2.0 发布验证时的单机测量，不含浏览器绘制。
+MoonBit 负责解析、索引、双链补全排序、知识库洞察、高亮分段和布局坐标。网页使用原生 DOM 与 SVG。用 50 篇互链笔记测试时，JS 工作区计算平均耗时为局部 2 跳 **2.175 ms**、整库 **2.722 ms**。这是基于 `moonc v1.0.0-rc3` 的单机测量，不含浏览器绘制。
 
 [实测环境与完整数据](./docs/benchmarks.md) · [架构与源码映射](./docs/architecture.md) · [接口与请求示例](./docs/bridge.md)
 
@@ -130,6 +144,7 @@ moon test
 moon test --target wasm-gc
 moon run cmd/main
 moon run cmd/main --target wasm-gc
+moon package --list
 node scripts/check-commonmark-spec.mjs --strict
 node scripts/test-bridge.mjs
 node scripts/bench.mjs
@@ -141,8 +156,9 @@ node scripts/bench.mjs
 
 ## 路线图
 
-### v1.2.0 已完成
+### 已完成（`xinghuoQ/moon_orbit@0.1.0` / `v1.2.x`）
 
+- [x] 上架 **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)**（`moon add xinghuoQ/moon_orbit`），全面适配 `moonc >= 1.0.0-rc3`
 - [x] `[[` 双链自动补全（MoonBit 标题/别名/幽灵节点排序与高亮分段）
 - [x] 整库版本化 JSON 备份导出与校验恢复（`export_vault_json` / `import_vault_json`）
 - [x] 知识库健康度与枢纽统计洞察弹窗（`vault_insights_json`）

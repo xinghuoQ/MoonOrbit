@@ -1,5 +1,5 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "moon_orbit/src/graph"
+// Generated file, DON'T EDIT IT
+package "xinghuoQ/moon_orbit/src/graph"
 
 import {
   "moonbitlang/core/json",

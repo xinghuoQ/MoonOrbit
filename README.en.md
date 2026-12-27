@@ -10,6 +10,7 @@
 <p align="center">
   <a href="./README.md">简体中文</a> · <b>English</b> &nbsp; / &nbsp;
   <a href="https://xinghuoQ.github.io/MoonOrbit/">Live Demo</a> ·
+  <a href="https://mooncakes.io/docs/xinghuoQ/moon_orbit">mooncakes.io</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#use-as-a-moonbit-library-or-cli">MoonBit Library</a> ·
   <a href="./assets/demo/tour.gif">12s demo</a> ·
@@ -22,8 +23,8 @@
 <p align="center">
   <a href="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml"><img src="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <br>
-  <code>v1.2.0</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>327 tests · JS &amp; Wasm-GC</code> &nbsp; <code>Zero npm dependencies</code><br>
-  <a href="./LICENSE">MIT</a> · <a href="./THIRD_PARTY_LICENSES.md">BSD-3-Clause</a>
+  <code>mooncakes: xinghuoQ/moon_orbit@0.1.0</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>327 tests · JS &amp; Wasm-GC</code><br>
+  <code>Zero npm dependencies</code> &nbsp; <a href="./LICENSE">MIT</a> · <a href="./THIRD_PARTY_LICENSES.md">BSD-3-Clause</a>
 </p>
 
 <picture>
@@ -87,12 +88,25 @@ Open <http://localhost:8080/>. The interface and six sample notes are in Chinese
 
 ## Use as a MoonBit library or CLI
 
-MoonOrbit's core engine is organized into four pure MoonBit packages (`parser`, `graph`, `layout`, `bridge`) with zero browser assumptions:
+MoonOrbit is published on **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)** (requires `moonc >= 1.0.0-rc3`). Its core engine is organized into four pure MoonBit packages (`parser`, `graph`, `layout`, `bridge`) with zero browser assumptions:
 
 ```bash
-# Run the pure MoonBit CLI demo on JS or Wasm-GC
+# Install from mooncakes.io into your MoonBit project
+moon add xinghuoQ/moon_orbit
+
+# Or run the pure MoonBit CLI demo on JS or Wasm-GC from this repo
 moon run cmd/main
 moon run cmd/main --target wasm-gc
+```
+
+Import the packages you need in `moon.pkg`:
+
+```text
+import {
+  "xinghuoQ/moon_orbit/src/parser",
+  "xinghuoQ/moon_orbit/src/graph",
+  "xinghuoQ/moon_orbit/src/layout",
+}
 ```
 
 ```moonbit
@@ -113,7 +127,7 @@ Generated public interfaces live in `pkg.generated.mbti` ([parser](./src/parser/
 
 ## Engine and verification
 
-MoonBit parses Markdown, indexes links, ranks autocomplete suggestions, computes vault insights, splits search highlights and positions graph nodes. The UI uses native DOM and SVG. In the v1.2.0 release run with 50 linked notes, the JS workspace averaged **2.167 ms** for a two-hop graph and **3.079 ms** for the full vault. These machine-specific timings exclude browser rendering.
+MoonBit parses Markdown, indexes links, ranks autocomplete suggestions, computes vault insights, splits search highlights and positions graph nodes. The UI uses native DOM and SVG. In the `moonc v1.0.0-rc3` benchmark run with 50 linked notes, the JS workspace averaged **2.175 ms** for a two-hop graph and **2.722 ms** for the full vault. These machine-specific timings exclude browser rendering.
 
 [Release measurements](./docs/benchmarks.md) · [Source map](./docs/architecture.md) · [Bridge API examples](./docs/bridge.md) · Technical references include English summaries and detailed Chinese notes.
 
@@ -128,6 +142,7 @@ moon test
 moon test --target wasm-gc
 moon run cmd/main
 moon run cmd/main --target wasm-gc
+moon package --list
 node scripts/check-commonmark-spec.mjs --strict
 node scripts/test-bridge.mjs
 node scripts/bench.mjs
@@ -139,8 +154,9 @@ The first spec run downloads the official cases. Use `node scripts/bench.mjs --j
 
 ## Roadmap
 
-### Shipped in v1.2.0
+### Shipped (`xinghuoQ/moon_orbit@0.1.0` / `v1.2.x`)
 
+- [x] Published to **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)** (`moon add xinghuoQ/moon_orbit`) with full `moonc >= 1.0.0-rc3` compatibility
 - [x] `[[` wikilink autocomplete ranked by title, alias and unresolved ghost links
 - [x] Versioned vault JSON backup export and validated restore (`export_vault_json` / `import_vault_json`)
 - [x] Vault health & hub insights modal (`vault_insights_json`)

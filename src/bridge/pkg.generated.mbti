@@ -1,5 +1,5 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "moon_orbit/src/bridge"
+// Generated file, DON'T EDIT IT
+package "xinghuoQ/moon_orbit/src/bridge"
 
 // Values
 pub fn bridge_status() -> String

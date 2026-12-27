@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/banner-moonlit.svg">
-    <img src="./assets/brand/banner-paper.svg" width="100%" alt="MoonOrbit · 月轨">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/brand/banner-moonlit.svg">
+    <img src="https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/brand/banner-paper.svg" width="100%" alt="MoonOrbit · 月轨">
   </picture>
 </h1>
 
@@ -13,7 +13,7 @@
   <a href="https://mooncakes.io/docs/xinghuoQ/moon_orbit">mooncakes.io</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#作为-moonbit-库与-cli-使用">MoonBit 库</a> ·
-  <a href="./assets/demo/tour.gif">12 秒演示</a> ·
+  <a href="https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/tour.gif">12 秒演示</a> ·
   <a href="./docs/architecture.md">架构</a> ·
   <a href="./docs/bridge.md">Bridge API</a> ·
   <a href="./docs/benchmarks.md">性能基准</a> ·
@@ -23,21 +23,21 @@
 <p align="center">
   <a href="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml"><img src="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <br>
-  <code>mooncakes: xinghuoQ/moon_orbit@0.1.0</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>327 tests · JS &amp; Wasm-GC</code><br>
+  <code>mooncakes: xinghuoQ/moon_orbit@0.1.1</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>327 tests · JS &amp; Wasm-GC</code><br>
   <code>Zero npm dependencies</code> &nbsp; <a href="./LICENSE">MIT</a> · <a href="./THIRD_PARTY_LICENSES.md">BSD-3-Clause</a>
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/demo/moonlit.png">
-  <img src="./assets/demo/paper.png" width="100%" alt="月轨的笔记库、分屏编辑与局部图谱">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/moonlit.png">
+  <img src="https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/paper.png" width="100%" alt="月轨的笔记库、分屏编辑与局部图谱">
 </picture>
 
 <details>
 <summary>展开演示 · 从整库星图到搜索打开笔记</summary>
 
-![切到整库星图，快搜「图谱」并打开「局部图谱」](./assets/demo/tour.gif)
+![切到整库星图，快搜「图谱」并打开「局部图谱」](https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/tour.gif)
 
-[整库星图原图](./assets/demo/vault.png) · [高亮搜索原图](./assets/demo/search.png)
+[整库星图原图](https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/vault.png) · [高亮搜索原图](https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/search.png)
 
 </details>
 
@@ -156,7 +156,7 @@ node scripts/bench.mjs
 
 ## 路线图
 
-### 已完成（`xinghuoQ/moon_orbit@0.1.0` / `v1.2.x`）
+### 已完成（`xinghuoQ/moon_orbit@0.1.1` / `v1.2.x`）
 
 - [x] 上架 **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)**（`moon add xinghuoQ/moon_orbit`），全面适配 `moonc >= 1.0.0-rc3`
 - [x] `[[` 双链自动补全（MoonBit 标题/别名/幽灵节点排序与高亮分段）

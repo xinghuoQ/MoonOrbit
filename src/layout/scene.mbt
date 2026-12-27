@@ -1,10 +1,13 @@
 ///|
+/// A user-fixed `(x, y)` coordinate in canvas space preserved during relayout.
 pub(all) struct Pin {
   x : Double
   y : Double
 }
 
 ///|
+/// A positioned node in a unified local or global `Scene`, ready for SVG/Canvas
+/// rendering.
 #derive(ToJson)
 pub struct SceneNode {
   id : String
@@ -23,6 +26,8 @@ pub struct SceneNode {
 }
 
 ///|
+/// Complete deterministic 2D layout result returned by `local_scene` and
+/// `global_scene`.
 #derive(ToJson)
 pub struct Scene {
   mode : String
@@ -202,6 +207,8 @@ fn finish_scene(
 }
 
 ///|
+/// Position a local 1/2-hop neighborhood around its center note while honoring
+/// optional pinned node coordinates and avoiding label collisions.
 pub fn local_scene(
   store : @graph.NoteStore,
   graph : @graph.LocalGraph,

@@ -1,4 +1,6 @@
 ///|
+/// A slice of display text marked as either matching or non-matching the query,
+/// allowing callers to render `<mark>` highlights safely without HTML parsing.
 #derive(ToJson)
 pub struct SearchSegment {
   text : String
@@ -6,6 +8,8 @@ pub struct SearchSegment {
 }
 
 ///|
+/// One ranked search hit returned by `rank_matches`, carrying pre-split
+/// highlight segments for its title, body excerpt and primary matched field.
 #derive(ToJson)
 pub struct SearchResult {
   id : String

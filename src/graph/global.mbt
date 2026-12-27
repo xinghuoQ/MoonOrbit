@@ -1,4 +1,6 @@
 ///|
+/// A node in a vault-wide or enriched local graph, carrying folder membership
+/// and directed/total link degrees.
 pub struct VaultNode {
   id : String
   title : String
@@ -12,6 +14,7 @@ pub struct VaultNode {
 }
 
 ///|
+/// Enriched graph representation shared by global vault views and `local_scene`.
 pub struct VaultGraph {
   center_id : String
   nodes : Array[VaultNode]
@@ -71,6 +74,7 @@ fn describe_nodes(
 }
 
 ///|
+/// Enrich a `LocalGraph` with folder names and per-node degree counts.
 pub fn NoteStore::describe_local(
   self : NoteStore,
   graph : LocalGraph,
@@ -79,6 +83,8 @@ pub fn NoteStore::describe_local(
 }
 
 ///|
+/// Build the vault-wide directed graph around `active_id`, optionally
+/// excluding unresolved ghost targets or zero-degree orphan notes.
 pub fn NoteStore::get_global_graph(
   self : NoteStore,
   active_id : String,

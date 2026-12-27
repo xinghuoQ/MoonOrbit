@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/banner-moonlit.svg">
-    <img src="./assets/brand/banner-paper.svg" width="100%" alt="MoonOrbit · 月轨">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/brand/banner-moonlit.svg">
+    <img src="https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/brand/banner-paper.svg" width="100%" alt="MoonOrbit · 月轨">
   </picture>
 </h1>
 
@@ -13,7 +13,7 @@
   <a href="https://mooncakes.io/docs/xinghuoQ/moon_orbit">mooncakes.io</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#use-as-a-moonbit-library-or-cli">MoonBit Library</a> ·
-  <a href="./assets/demo/tour.gif">12s demo</a> ·
+  <a href="https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/tour.gif">12s demo</a> ·
   <a href="./docs/architecture.md">Architecture</a> ·
   <a href="./docs/bridge.md">Bridge API</a> ·
   <a href="./docs/benchmarks.md">Benchmarks</a> ·
@@ -23,21 +23,21 @@
 <p align="center">
   <a href="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml"><img src="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <br>
-  <code>mooncakes: xinghuoQ/moon_orbit@0.1.0</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>327 tests · JS &amp; Wasm-GC</code><br>
+  <code>mooncakes: xinghuoQ/moon_orbit@0.1.1</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>327 tests · JS &amp; Wasm-GC</code><br>
   <code>Zero npm dependencies</code> &nbsp; <a href="./LICENSE">MIT</a> · <a href="./THIRD_PARTY_LICENSES.md">BSD-3-Clause</a>
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/demo/moonlit.png">
-  <img src="./assets/demo/paper.png" width="100%" alt="MoonOrbit with the note tree, split preview and local graph">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/moonlit.png">
+  <img src="https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/paper.png" width="100%" alt="MoonOrbit with the note tree, split preview and local graph">
 </picture>
 
 <details>
 <summary>Watch the tour · Switch themes, explore the vault and open a search result</summary>
 
-![Search for 图谱 and open the local graph note](./assets/demo/tour.gif)
+![Search for 图谱 and open the local graph note](https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/tour.gif)
 
-[Vault graph](./assets/demo/vault.png) · [Highlighted search](./assets/demo/search.png)
+[Vault graph](https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/vault.png) · [Highlighted search](https://raw.githubusercontent.com/xinghuoQ/MoonOrbit/main/assets/demo/search.png)
 
 </details>
 
@@ -154,7 +154,7 @@ The first spec run downloads the official cases. Use `node scripts/bench.mjs --j
 
 ## Roadmap
 
-### Shipped (`xinghuoQ/moon_orbit@0.1.0` / `v1.2.x`)
+### Shipped (`xinghuoQ/moon_orbit@0.1.1` / `v1.2.x`)
 
 - [x] Published to **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)** (`moon add xinghuoQ/moon_orbit`) with full `moonc >= 1.0.0-rc3` compatibility
 - [x] `[[` wikilink autocomplete ranked by title, alias and unresolved ghost links

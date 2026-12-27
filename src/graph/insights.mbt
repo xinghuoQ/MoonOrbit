@@ -1,4 +1,9 @@
 ///|
+/// A ranked wikilink autocomplete candidate returned by `suggest_link_targets`.
+///
+/// `insert_text` can be inserted directly inside `[[...]]`; when a matched
+/// frontmatter alias is shadowed by another note's title or id, `insert_text`
+/// automatically falls back to `title|alias`.
 #derive(ToJson)
 pub struct LinkSuggestion {
   id : String
@@ -14,6 +19,7 @@ pub struct LinkSuggestion {
 }
 
 ///|
+/// Lightweight `{id, title, folder}` reference to a note in vault analytics.
 #derive(ToJson)
 pub struct NoteSummary {
   id : String
@@ -22,6 +28,7 @@ pub struct NoteSummary {
 }
 
 ///|
+/// A connected note ranked by link degree in `VaultInsights::top_hubs`.
 #derive(ToJson)
 pub struct HubNote {
   id : String
@@ -33,6 +40,7 @@ pub struct HubNote {
 }
 
 ///|
+/// Frequency of a distinct tag across the vault.
 #derive(ToJson)
 pub struct TagStat {
   tag : String
@@ -40,6 +48,8 @@ pub struct TagStat {
 }
 
 ///|
+/// Vault-wide link health, connectivity and content totals returned by
+/// `NoteStore::vault_insights`.
 #derive(ToJson)
 pub struct VaultInsights {
   note_count : Int32

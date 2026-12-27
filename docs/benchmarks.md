@@ -2,7 +2,7 @@
 
 # 可复现验证与性能基准 · Verification and benchmarks
 
-**`xinghuoQ/moon_orbit@0.1.0` (`moonc v1.0.0-rc3`) release snapshot** · Run the commands below from the repository root with MoonBit (`moonc >= 1.0.0-rc3`) and Node.js 18+. The first spec run downloads the official cases. Each JS workload uses 10 warmups and 40 timed runs. Times are in milliseconds and throughput uses UTF-8 input bytes. Both workspace cases process 50 notes. Wasm-GC passes the suite, CLI showcase and a basic module call. Its string ABI requires a host adapter for arbitrary JS text, so only JS timings are reported.
+**`xinghuoQ/moon_orbit@0.1.1` (`moonc v1.0.0-rc3`) release snapshot** · Run the commands below from the repository root with MoonBit (`moonc >= 1.0.0-rc3`) and Node.js 18+. The first spec run downloads the official cases. Each JS workload uses 10 warmups and 40 timed runs. Times are in milliseconds and throughput uses UTF-8 input bytes. Both workspace cases process 50 notes. Wasm-GC passes the suite, CLI showcase and a basic module call. Its string ABI requires a host adapter for arbitrary JS text, so only JS timings are reported.
 
 ## 终审记录 · Release checks
 
@@ -16,7 +16,7 @@
 | `moon test` | JS 327 / 327，失败 0 |
 | `moon test --target wasm-gc` | Wasm-GC 327 / 327，失败 0 |
 | `moon run cmd/main` & `--target wasm-gc` | 双后端输出一致，覆盖解析、洞察、补全、检索与布局 |
-| `moon package --list` | 通过，生成干净的 `xinghuoQ-moon_orbit-0.1.0.zip`（排除演示大图与缓存） |
+| `moon package --list` | 通过，生成干净的 `xinghuoQ-moon_orbit-0.1.1.zip`（排除演示大图与缓存） |
 | `node scripts/check-commonmark-spec.mjs --strict` | `Total: 652 / 652 (100.00%)`，退出码 0 |
 | `node scripts/test-bridge.mjs` | 10 个桥接导出函数与 7 个前端模块校验全部通过 |
 | `node scripts/bench.mjs` | 两个后端构建成功，四组 JS 负载通过结果校验 |

@@ -2,6 +2,12 @@
 
 All notable changes to **MoonOrbit（月轨）** are documented in this file.
 
+## [0.1.1 (mooncakes.io)] - 2026-12-27
+
+### Improved
+- 为 `src/graph`（`VaultNode`、`VaultGraph`、`SearchSegment`、`SearchResult`、`LinkSuggestion`、`VaultInsights` 等）与 `src/layout`（`Pin`、`SceneNode`、`Scene`、`local_scene`）补全公开 `///|` API 文档注释，完善 `mooncakes.io` 自动生成的包文档。
+- 双语 README 的品牌 Banner、演示截图与 GIF 改用 GitHub Raw 绝对地址，使 `mooncakes.io` 页面也能完整显示图片，同时继续保持精简包体。
+
 ## [0.1.0 (mooncakes.io)] - 2026-12-27
 
 ### Added

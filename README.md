@@ -23,7 +23,7 @@
 <p align="center">
   <a href="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml"><img src="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <br>
-  <code>mooncakes: xinghuoQ/moon_orbit@0.1.1</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>327 tests · JS &amp; Wasm-GC</code><br>
+  <code>mooncakes: xinghuoQ/moon_orbit@0.1.2</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>330 tests · 5 native benches · JS &amp; Wasm-GC</code><br>
   <code>Zero npm dependencies</code> &nbsp; <a href="./LICENSE">MIT</a> · <a href="./THIRD_PARTY_LICENSES.md">BSD-3-Clause</a>
 </p>
 
@@ -88,48 +88,48 @@ python -m http.server 8080 --directory web
 
 ## 作为 MoonBit 库与 CLI 使用
 
-MoonOrbit 已发布至 **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)**（要求 `moonc >= 1.0.0-rc3`）。核心引擎拆分为四个独立、无前端依赖的纯 MoonBit 包，可通过 `moon add` 安装或在源码根目录直接运行 CLI 演示：
+MoonOrbit 已发布至 **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)**（要求 `moonc >= 1.0.0-rc3`）。根包 `xinghuoQ/moon_orbit` 通过统一门面（`pub using` 类型再导出）一站式暴露解析、建库、检索、补全、洞察与 2D 布局能力，也可按需直接导入子包或运行双端 CLI / 原生基准：
 
 ```bash
 # 作为依赖安装到你的 MoonBit 项目
 moon add xinghuoQ/moon_orbit
 
-# 或在仓库根目录运行纯 MoonBit CLI 演示（JS 与 Wasm-GC 双端一致）
+# 在仓库根目录运行纯 MoonBit CLI 演示或原生双端基准
 moon run cmd/main
 moon run cmd/main --target wasm-gc
+moon bench
+moon bench --target wasm-gc
 ```
 
-在你的 `moon.pkg` 中导入所需子包：
+在你的 `moon.pkg` 中只需导入根包：
 
 ```text
 import {
-  "xinghuoQ/moon_orbit/src/parser",
-  "xinghuoQ/moon_orbit/src/graph",
-  "xinghuoQ/moon_orbit/src/layout",
+  "xinghuoQ/moon_orbit",
 }
 ```
 
-在 MoonBit 代码中直接调用核心包：
+在 MoonBit 代码中直接调用：
 
 ```moonbit
-let parsed = @parser.parse_markdown("# 笔记\n\n连接 [[目标]] #moonbit")
-let html = @parser.render_commonmark("**CommonMark 0.31.2**")
+let parsed = @moon_orbit.parse_markdown("# 笔记\n\n连接 [[目标]] #moonbit")
+let html = @moon_orbit.render_commonmark("**CommonMark 0.31.2**")
 
-let store = @graph.NoteStore::from_notes([
-  @graph.Note::with_folder("a", "笔记 A", "参见 [[笔记 B]]", "研究"),
-  @graph.Note::with_folder("b", "笔记 B", "---\naliases: [核心]\n---", "研究"),
+let store = @moon_orbit.store_from_notes([
+  @moon_orbit.note("a", "笔记 A", "参见 [[笔记 B]] #moonbit", folder="研究"),
+  @moon_orbit.note("b", "笔记 B", "---\naliases: [核心]\n---", folder="研究"),
 ])
-let suggestions = store.suggest_link_targets("核心")
-let insights = store.vault_insights(top_limit=5)
-let local_graph = store.get_local_graph("a", 2)
-let scene = @layout.local_scene(store, local_graph, 800.0, 600.0)
+let hits = @moon_orbit.search_vault(store, "笔记", tag="#moonbit")
+let suggestions = @moon_orbit.suggest_links(store, "核心")
+let insights = @moon_orbit.vault_insights(store, top_limit=5)
+let scene = @moon_orbit.local_scene(store, "a", depth=2, width=800.0, height=600.0)
 ```
 
-各包公开接口签名详见自动生成的 `pkg.generated.mbti`（[parser](./src/parser/pkg.generated.mbti)、[graph](./src/graph/pkg.generated.mbti)、[layout](./src/layout/pkg.generated.mbti)、[bridge](./src/bridge/pkg.generated.mbti)）。
+公开接口签名详见自动生成的 `pkg.generated.mbti`（[root](./pkg.generated.mbti)、[parser](./src/parser/pkg.generated.mbti)、[graph](./src/graph/pkg.generated.mbti)、[layout](./src/layout/pkg.generated.mbti)、[bridge](./src/bridge/pkg.generated.mbti)）。
 
 ## 引擎与验证
 
-MoonBit 负责解析、索引、双链补全排序、知识库洞察、高亮分段和布局坐标。网页使用原生 DOM 与 SVG。用 50 篇互链笔记测试时，JS 工作区计算平均耗时为局部 2 跳 **2.175 ms**、整库 **2.722 ms**。这是基于 `moonc v1.0.0-rc3` 的单机测量，不含浏览器绘制。
+MoonBit 负责解析、索引、双链补全排序、知识库洞察、高亮分段和布局坐标。网页使用原生 DOM 与 SVG。在 `moonc v1.0.0-rc3` 实测中，原生 `moon bench` 的 **Wasm-GC 后端比 JS 快 1.85×–3.11×**（30 篇笔记搜索与补全仅 **45.45 µs**，局部 + 整库双布局 **704.04 µs**）；50 篇笔记的 JS JSON 工作区平均耗时为局部 2 跳 **2.175 ms**、整库 **2.722 ms**。
 
 [实测环境与完整数据](./docs/benchmarks.md) · [架构与源码映射](./docs/architecture.md) · [接口与请求示例](./docs/bridge.md)
 
@@ -142,6 +142,8 @@ moon fmt --check
 moon check --deny-warn
 moon test
 moon test --target wasm-gc
+moon bench
+moon bench --target wasm-gc
 moon run cmd/main
 moon run cmd/main --target wasm-gc
 moon package --list
@@ -156,8 +158,9 @@ node scripts/bench.mjs
 
 ## 路线图
 
-### 已完成（`xinghuoQ/moon_orbit@0.1.1` / `v1.2.x`）
+### 已完成（`xinghuoQ/moon_orbit@0.1.2` / `v1.2.x`）
 
+- [x] 根包统一入口 `xinghuoQ/moon_orbit`（`pub using` 类型再导出）、标准黑盒测试与双端原生 `moon bench` 基准
 - [x] 上架 **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)**（`moon add xinghuoQ/moon_orbit`），全面适配 `moonc >= 1.0.0-rc3`
 - [x] `[[` 双链自动补全（MoonBit 标题/别名/幽灵节点排序与高亮分段）
 - [x] 整库版本化 JSON 备份导出与校验恢复（`export_vault_json` / `import_vault_json`）

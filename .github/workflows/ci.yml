@@ -53,6 +53,11 @@ jobs:
       - name: Run unit tests (Wasm-GC target)
         run: moon test --target wasm-gc
 
+      - name: Compile native MoonBit benchmarks (JS and Wasm-GC)
+        run: |
+          moon bench --build-only
+          moon bench --target wasm-gc --build-only
+
       - name: Run CLI showcase (JS and Wasm-GC)
         run: |
           moon run cmd/main

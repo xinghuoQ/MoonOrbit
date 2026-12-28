@@ -23,7 +23,7 @@
 <p align="center">
   <a href="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml"><img src="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <br>
-  <code>mooncakes: xinghuoQ/moon_orbit@0.1.1</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>327 tests · JS &amp; Wasm-GC</code><br>
+  <code>mooncakes: xinghuoQ/moon_orbit@0.1.2</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>330 tests · 5 native benches · JS &amp; Wasm-GC</code><br>
   <code>Zero npm dependencies</code> &nbsp; <a href="./LICENSE">MIT</a> · <a href="./THIRD_PARTY_LICENSES.md">BSD-3-Clause</a>
 </p>
 
@@ -88,46 +88,46 @@ Open <http://localhost:8080/>. The interface and six sample notes are in Chinese
 
 ## Use as a MoonBit library or CLI
 
-MoonOrbit is published on **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)** (requires `moonc >= 1.0.0-rc3`). Its core engine is organized into four pure MoonBit packages (`parser`, `graph`, `layout`, `bridge`) with zero browser assumptions:
+MoonOrbit is published on **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)** (requires `moonc >= 1.0.0-rc3`). The root package `xinghuoQ/moon_orbit` exposes a single-import facade (with `pub using` type re-exports) over `parser`, `graph`, and `layout`:
 
 ```bash
 # Install from mooncakes.io into your MoonBit project
 moon add xinghuoQ/moon_orbit
 
-# Or run the pure MoonBit CLI demo on JS or Wasm-GC from this repo
+# Or run the pure MoonBit CLI demo and native benchmarks on JS & Wasm-GC
 moon run cmd/main
 moon run cmd/main --target wasm-gc
+moon bench
+moon bench --target wasm-gc
 ```
 
-Import the packages you need in `moon.pkg`:
+Import the root package in `moon.pkg`:
 
 ```text
 import {
-  "xinghuoQ/moon_orbit/src/parser",
-  "xinghuoQ/moon_orbit/src/graph",
-  "xinghuoQ/moon_orbit/src/layout",
+  "xinghuoQ/moon_orbit",
 }
 ```
 
 ```moonbit
-let parsed = @parser.parse_markdown("# Note\n\nLink to [[Target]] #moonbit")
-let html = @parser.render_commonmark("**CommonMark 0.31.2**")
+let parsed = @moon_orbit.parse_markdown("# Note\n\nLink to [[Target]] #moonbit")
+let html = @moon_orbit.render_commonmark("**CommonMark 0.31.2**")
 
-let store = @graph.NoteStore::from_notes([
-  @graph.Note::with_folder("a", "Note A", "See [[Note B]]", "Research"),
-  @graph.Note::with_folder("b", "Note B", "---\naliases: [Core]\n---", "Research"),
+let store = @moon_orbit.store_from_notes([
+  @moon_orbit.note("a", "Note A", "See [[Note B]] #moonbit", folder="Research"),
+  @moon_orbit.note("b", "Note B", "---\naliases: [Core]\n---", folder="Research"),
 ])
-let suggestions = store.suggest_link_targets("Core")
-let insights = store.vault_insights(top_limit=5)
-let local_graph = store.get_local_graph("a", 2)
-let scene = @layout.local_scene(store, local_graph, 800.0, 600.0)
+let hits = @moon_orbit.search_vault(store, "Note", tag="#moonbit")
+let suggestions = @moon_orbit.suggest_links(store, "Core")
+let insights = @moon_orbit.vault_insights(store, top_limit=5)
+let scene = @moon_orbit.local_scene(store, "a", depth=2, width=800.0, height=600.0)
 ```
 
-Generated public interfaces live in `pkg.generated.mbti` ([parser](./src/parser/pkg.generated.mbti), [graph](./src/graph/pkg.generated.mbti), [layout](./src/layout/pkg.generated.mbti), [bridge](./src/bridge/pkg.generated.mbti)).
+Generated public interfaces live in `pkg.generated.mbti` ([root](./pkg.generated.mbti), [parser](./src/parser/pkg.generated.mbti), [graph](./src/graph/pkg.generated.mbti), [layout](./src/layout/pkg.generated.mbti), [bridge](./src/bridge/pkg.generated.mbti)).
 
 ## Engine and verification
 
-MoonBit parses Markdown, indexes links, ranks autocomplete suggestions, computes vault insights, splits search highlights and positions graph nodes. The UI uses native DOM and SVG. In the `moonc v1.0.0-rc3` benchmark run with 50 linked notes, the JS workspace averaged **2.175 ms** for a two-hop graph and **2.722 ms** for the full vault. These machine-specific timings exclude browser rendering.
+MoonBit parses Markdown, indexes links, ranks autocomplete suggestions, computes vault insights, splits search highlights and positions graph nodes. The UI uses native DOM and SVG. In native `moon bench` runs on `moonc v1.0.0-rc3`, **Wasm-GC runs 1.85×–3.11× faster than JS** (**45.45 µs** for search + autocomplete and **704.04 µs** for local + global layout on 30 notes). In the 50-note JS JSON bridge run, local 2-hop workspace averaged **2.175 ms** and global vault averaged **2.722 ms**.
 
 [Release measurements](./docs/benchmarks.md) · [Source map](./docs/architecture.md) · [Bridge API examples](./docs/bridge.md) · Technical references include English summaries and detailed Chinese notes.
 
@@ -140,6 +140,8 @@ moon fmt --check
 moon check --deny-warn
 moon test
 moon test --target wasm-gc
+moon bench
+moon bench --target wasm-gc
 moon run cmd/main
 moon run cmd/main --target wasm-gc
 moon package --list
@@ -154,8 +156,9 @@ The first spec run downloads the official cases. Use `node scripts/bench.mjs --j
 
 ## Roadmap
 
-### Shipped (`xinghuoQ/moon_orbit@0.1.1` / `v1.2.x`)
+### Shipped (`xinghuoQ/moon_orbit@0.1.2` / `v1.2.x`)
 
+- [x] Root facade package `xinghuoQ/moon_orbit` (`pub using` re-exports), black-box tests and dual-target native `moon bench` suite
 - [x] Published to **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)** (`moon add xinghuoQ/moon_orbit`) with full `moonc >= 1.0.0-rc3` compatibility
 - [x] `[[` wikilink autocomplete ranked by title, alias and unresolved ghost links
 - [x] Versioned vault JSON backup export and validated restore (`export_vault_json` / `import_vault_json`)

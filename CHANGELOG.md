@@ -2,6 +2,13 @@
 
 All notable changes to **MoonOrbit（月轨）** are documented in this file.
 
+## [0.1.2 (mooncakes.io)] - 2026-12-28
+
+### Added
+- 新增根包统一门面 `xinghuoQ/moon_orbit`（[moon.pkg](./moon.pkg)、[moon_orbit.mbt](./moon_orbit.mbt)），通过 `pub using` 再导出全部核心类型，外部项目仅导入 `"xinghuoQ/moon_orbit"` 即可一站式调用解析、建库、检索、补全、洞察与局部/整库布局。
+- 新增标准外部黑盒测试（[moon_orbit_test.mbt](./moon_orbit_test.mbt)），全库单元测试增至 **330 项**（JS & Wasm-GC 双端全通过）。
+- 新增 5 项 MoonBit 原生 `@bench.T` 基准测试（[moon_orbit_bench_test.mbt](./moon_orbit_bench_test.mbt)），实测 `moon bench --target wasm-gc` 较 JS 后端提速 **1.10×–3.11×**，并纳入 CI 双端编译检查。
+
 ## [0.1.1 (mooncakes.io)] - 2026-12-27
 
 ### Improved

@@ -1,0 +1,9 @@
+import {
+  "xinghuoQ/moon_orbit/src/parser",
+  "xinghuoQ/moon_orbit/src/graph",
+  "xinghuoQ/moon_orbit/src/layout",
+}
+
+import {
+  "moonbitlang/core/bench",
+} for "test"

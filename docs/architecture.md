@@ -8,6 +8,7 @@ The web app sends notes and view settings to the JS bridge. MoonBit parses the a
 
 | 位置 | 职责 |
 | --- | --- |
+| `moon.pkg`、`moon_orbit.mbt`、`moon_orbit_test.mbt`、`moon_orbit_bench_test.mbt` | 根包 `xinghuoQ/moon_orbit` 统一门面（`pub using` 类型再导出）、外部视角黑盒测试与 JS/Wasm-GC 原生 `moon bench` 基准 |
 | `src/parser/ast.mbt`、`block.mbt`、`table.mbt` | 定义语法树与解析开关，识别块结构、引用定义和表格 |
 | `src/parser/inline.mbt`、`inline_commonmark.mbt`、`inline_emphasis.mbt`、`entities.mbt` | 行内解析、强调配对、实体解码、双链和标签提取 |
 | `src/parser/frontmatter.mbt`、`footnotes.mbt`、`callout.mbt` | 文首元数据、脚注定义与回跳、提示块识别 |
@@ -46,7 +47,10 @@ The web app sends notes and view settings to the JS bridge. MoonBit parses the a
 
 ```text
 MoonOrbit/
-├── moon.mod                     # xinghuoQ/moon_orbit@0.1.1 (mooncakes.io)
+├── moon.mod                     # xinghuoQ/moon_orbit@0.1.2 (mooncakes.io)
+├── moon.pkg, moon_orbit.mbt     # root library facade & type re-exports
+├── moon_orbit_test.mbt          # black-box public API tests
+├── moon_orbit_bench_test.mbt    # native MoonBit JS & Wasm-GC benchmarks
 ├── .moonignore                  # package exclusions for moon publish
 ├── README.md / README.en.md
 ├── CHANGELOG.md

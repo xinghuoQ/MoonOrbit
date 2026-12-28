@@ -1,0 +1,94 @@
+// Generated file, DON'T EDIT IT
+package "xinghuoQ/moon_orbit"
+
+import {
+  "xinghuoQ/moon_orbit/src/graph",
+  "xinghuoQ/moon_orbit/src/layout",
+  "xinghuoQ/moon_orbit/src/parser",
+}
+
+// Values
+pub fn compute_layout(@graph.LocalGraph, width? : Double, height? : Double) -> @layout.GraphLayout
+
+pub fn global_graph(@graph.NoteStore, String, include_unresolved? : Bool, include_orphans? : Bool) -> @graph.VaultGraph
+
+pub fn global_scene(@graph.NoteStore, String, width? : Double, height? : Double, include_unresolved? : Bool, include_orphans? : Bool, pinned_nodes? : Map[String, @layout.Pin]) -> @layout.Scene
+
+pub fn has_node_overlap(@layout.GraphLayout) -> Bool
+
+pub fn local_graph(@graph.NoteStore, String, depth? : Int32) -> @graph.LocalGraph
+
+pub fn local_scene(@graph.NoteStore, String, depth? : Int32, width? : Double, height? : Double, pinned_nodes? : Map[String, @layout.Pin]) -> @layout.Scene
+
+pub fn new_store() -> @graph.NoteStore
+
+pub fn note(String, String, String, folder? : String) -> @graph.Note
+
+pub fn parse_markdown(String) -> @parser.ParseResult
+
+pub fn pin(Double, Double) -> @layout.Pin
+
+pub fn render_commonmark(String) -> String
+
+pub fn search_vault(@graph.NoteStore, String, tag? : String) -> Array[@graph.SearchResult]
+
+pub fn store_from_notes(Array[@graph.Note], canonical_order? : Bool) -> @graph.NoteStore
+
+pub fn suggest_links(@graph.NoteStore, String, exclude_id? : String, limit? : Int32) -> Array[@graph.LinkSuggestion]
+
+pub fn vault_insights(@graph.NoteStore, top_limit? : Int32) -> @graph.VaultInsights
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @parser {type DocumentStats}
+
+pub using @graph {type GraphEdge}
+
+pub using @layout {type GraphLayout}
+
+pub using @graph {type GraphNode}
+
+pub using @parser {type HeadingInfo}
+
+pub using @graph {type HubNote}
+
+pub using @layout {type LayoutEdge}
+
+pub using @graph {type LinkSuggestion}
+
+pub using @graph {type LocalGraph}
+
+pub using @graph {type Note}
+
+pub using @graph {type NoteStore}
+
+pub using @graph {type NoteSummary}
+
+pub using @parser {type ParseResult}
+
+pub using @layout {type Pin}
+
+pub using @layout {type PositionedNode}
+
+pub using @layout {type Scene}
+
+pub using @layout {type SceneNode}
+
+pub using @graph {type SearchResult}
+
+pub using @graph {type SearchSegment}
+
+pub using @graph {type TagStat}
+
+pub using @graph {type VaultGraph}
+
+pub using @graph {type VaultInsights}
+
+pub using @graph {type VaultNode}
+
+pub using @parser {type WikiLink}
+
+// Traits

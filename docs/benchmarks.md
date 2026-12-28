@@ -2,7 +2,7 @@
 
 # 可复现验证与性能基准 · Verification and benchmarks
 
-**`xinghuoQ/moon_orbit@0.1.1` (`moonc v1.0.0-rc3`) release snapshot** · Run the commands below from the repository root with MoonBit (`moonc >= 1.0.0-rc3`) and Node.js 18+. The first spec run downloads the official cases. Each JS workload uses 10 warmups and 40 timed runs. Times are in milliseconds and throughput uses UTF-8 input bytes. Both workspace cases process 50 notes. Wasm-GC passes the suite, CLI showcase and a basic module call. Its string ABI requires a host adapter for arbitrary JS text, so only JS timings are reported.
+**`xinghuoQ/moon_orbit@0.1.2` (`moonc v1.0.0-rc3`) release snapshot** · Run the commands below from the repository root with MoonBit (`moonc >= 1.0.0-rc3`) and Node.js 18+. Native `moon bench` benchmarks compare JS and Wasm-GC directly inside MoonBit with zero JS string-ABI overhead. The `scripts/bench.mjs` suite additionally measures the JS JSON bridge across 10 warmups and 40 timed runs.
 
 ## 终审记录 · Release checks
 
@@ -13,10 +13,11 @@
 | `moon info` | 通过，公开接口已是最新 |
 | `moon fmt --check` | 通过，代码格式与清单规范一致 |
 | `moon check --deny-warn` | 通过，0 警告 |
-| `moon test` | JS 327 / 327，失败 0 |
-| `moon test --target wasm-gc` | Wasm-GC 327 / 327，失败 0 |
+| `moon test` | JS 330 / 330，失败 0（含根包黑盒测试） |
+| `moon test --target wasm-gc` | Wasm-GC 330 / 330，失败 0 |
+| `moon bench` & `--target wasm-gc` | 双端 5 / 5 原生基准全通过，Wasm-GC 快 1.10×–3.11× |
 | `moon run cmd/main` & `--target wasm-gc` | 双后端输出一致，覆盖解析、洞察、补全、检索与布局 |
-| `moon package --list` | 通过，生成干净的 `xinghuoQ-moon_orbit-0.1.1.zip`（排除演示大图与缓存） |
+| `moon package --list` | 通过，生成干净的 `xinghuoQ-moon_orbit-0.1.2.zip`（排除演示大图与缓存） |
 | `node scripts/check-commonmark-spec.mjs --strict` | `Total: 652 / 652 (100.00%)`，退出码 0 |
 | `node scripts/test-bridge.mjs` | 10 个桥接导出函数与 7 个前端模块校验全部通过 |
 | `node scripts/bench.mjs` | 两个后端构建成功，四组 JS 负载通过结果校验 |
@@ -26,7 +27,19 @@
 
 `.\scripts\build-wasm.ps1` 在本次 Windows 环境通过 PowerShell 执行，在 `_build/wasm-gc/release/` 下报告 `main.wasm` 341.21 KB 和 `bridge.wasm` 364.38 KB。
 
-## JS 性能 · JS release benchmarks
+## 原生 `moon bench` 对比 · Native JS vs Wasm-GC benchmarks
+
+在 Windows x64（Intel Core i7-13620H，moon 0.1.20261218 / `moonc v1.0.0-rc3+59b6157b9`）下分别执行 `moon bench` 与 `moon bench --target wasm-gc`，由 MoonBit 原生 `@bench.T` 直接计时（无 JS 字符串桥接开销）：
+
+| 基准项（[moon_orbit_bench_test.mbt](../moon_orbit_bench_test.mbt)） | JS 平均耗时 | Wasm-GC 平均耗时 | Wasm-GC 加速比 |
+| --- | ---: | ---: | ---: |
+| `render_commonmark`（40 节标准文档） | 814.86 µs | **440.08 µs** | **1.85×** |
+| `parse_markdown`（25 节富扩展文档） | 835.77 µs | **757.45 µs** | **1.10×** |
+| `store_from_notes` + `vault_insights`（30 篇互链笔记） | 1.26 ms | **529.32 µs** | **2.38×** |
+| `search_vault` + `suggest_links`（30 篇笔记检索与别名补全） | 141.25 µs | **45.45 µs** | **3.11×** |
+| `local_scene`（2 跳）+ `global_scene`（30 篇笔记布局） | 1.54 ms | **704.04 µs** | **2.19×** |
+
+## JS 桥接性能 · JS release bridge benchmarks
 
 本次环境为 Windows x64（10.0.26200），Intel Core i7-13620H，Node.js v24.18.0，moon 0.1.20261218（moonc v1.0.0-rc3+59b6157b9）。下表取自一次 `node scripts/bench.mjs` 文本输出。不同机器和系统负载会影响耗时。
 

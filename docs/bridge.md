@@ -22,6 +22,9 @@ JS 模块导出的 `*_json` 函数返回 JSON 字符串。结构化请求先用 
 | `vault_insights_json(request)` | 整库健康度与图谱统计（枢纽笔记、孤立笔记、未创建链接、高频标签） |
 | `export_vault_json(request)` | 版本化（`moonorbit-vault` v1）整库 JSON 备份对象及统计摘要 |
 | `import_vault_json(payload)` | 校验并规范化后的笔记数组、合并文件夹、`active_id` 与导入摘要 |
+| `related_notes_json(request)` | 基于共享邻居、共享标签与同目录打分的未链接相关笔记推荐 |
+| `shortest_path_json(request)` | 任意两篇笔记间的确定性 BFS 最短知识路径及跳数 |
+| `rename_note_links_json(request)` | 全库安全替换 `[[旧标题]]` / `[[旧标题\|别名]]`（跳过 Frontmatter、代码块、行内代码） |
 | `bridge_status()` | 用于验证模块可调用的状态字符串 |
 
 `headings` 的每项包含 `level`（1–6）、`text` 和与预览标题对应的 `id`。`stats` 包含 `words`、`chars`、`heading_count`、`reading_minutes`。每条双链有 `target`、`alias`，未指定显示文字时 `alias` 为 `null`。工作区的 `active_render` 使用相同结构，已解析的链接还会附带 `target_id`。
@@ -108,3 +111,15 @@ JS 模块导出的 `*_json` 函数返回 JSON 字符串。结构化请求先用 
 
 - `export_vault_json` 返回 `backup` 对象（`format: "moonorbit-vault"`、`version: 1`、`active_id`、`folders`、`notes`、`stats`）。
 - `import_vault_json` 接受 `backup` 对象或原始笔记数组，校验格式与版本号，清理空白文件夹名、自动为缺失或重复 ID 生成唯一值，并返回规范化后的 `notes`、`folders`、`active_id` 与 `summary`（含 `renamed_ids` 计数）。
+
+## 关联发现、最短路径与安全重命名 · Discovery & Safe Refactoring
+
+```json
+{ "notes": [...], "active_id": "guide", "limit": 5 }
+{ "notes": [...], "from_id": "guide", "to_id": "tags" }
+{ "notes": [...], "old_title": "旧标题", "new_title": "新标题" }
+```
+
+- `related_notes_json` 返回 `related` 数组，每项包含 `id`、`title`、`folder`、`score`、`shared_neighbors`、`shared_tags`、`same_folder`。
+- `shortest_path_json` 返回 `path` 对象，包含 `from_id`、`to_id`、`found`、`hops` 与有序节点数组 `nodes`（`{id, title, folder, exists}`）。
+- `rename_note_links_json` 返回 `updated_count`、`total_replacements`、`updated_ids` 与更新后的完整 `notes` 数组，重写时严格保留 Frontmatter、围栏/缩进代码块、行内代码与转义括号。

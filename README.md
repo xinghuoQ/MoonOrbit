@@ -23,7 +23,7 @@
 <p align="center">
   <a href="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml"><img src="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <br>
-  <code>mooncakes: xinghuoQ/moon_orbit@0.1.2</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>330 tests · 5 native benches · JS &amp; Wasm-GC</code><br>
+  <code>mooncakes: xinghuoQ/moon_orbit@0.2.0</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>340 tests · 6 native benches · JS &amp; Wasm-GC</code><br>
   <code>Zero npm dependencies</code> &nbsp; <a href="./LICENSE">MIT</a> · <a href="./THIRD_PARTY_LICENSES.md">BSD-3-Clause</a>
 </p>
 
@@ -48,6 +48,9 @@
 | 想做什么 | 在月轨里试试 |
 | --- | --- |
 | 流畅编写双链 | 在编辑区输入 `[[` 触发 MoonBit 双链自动补全，支持按标题、别名与未创建幽灵节点排序，回车或 Tab 插入 |
+| 发现潜在关联 | 在底栏「可能相关」查看共享邻居与共享标签的未链接笔记，点 `+` 一键插入 `[[双链]]` |
+| 探索知识路径 | 在图谱栏选择目标笔记，MoonBit BFS 实时计算最短知识路径并在 SVG 图谱中高亮整条链路 |
+| 安全改名重构 | 修改笔记标题后自动检测全库 `[[旧标题]]` / `[[旧标题\|别名]]` 引用并一键同步更新，严格跳过代码块与行内代码 |
 | 整理一篇长文 | 用大纲跳到标题，分屏同步滚动对照原文与预览。底栏显示字数、标题数、阅读时长与 MoonBit 耗时 |
 | 给笔记起别名 | 在 Frontmatter 写下 `aliases: [月轨入门]`，其他笔记就能用 `[[月轨入门]]` 链接回来。`tags` 会与正文标签合并 |
 | 找回一段话 | 按 `Ctrl/Cmd + K`，从高亮摘要定位原文。也可在左栏按标签缩小搜索范围 |
@@ -122,6 +125,9 @@ let store = @moon_orbit.store_from_notes([
 let hits = @moon_orbit.search_vault(store, "笔记", tag="#moonbit")
 let suggestions = @moon_orbit.suggest_links(store, "核心")
 let insights = @moon_orbit.vault_insights(store, top_limit=5)
+let related = @moon_orbit.related_notes(store, "a", limit=3)
+let path = @moon_orbit.shortest_path(store, "a", "b")
+let renamed = @moon_orbit.rewrite_wikilinks("[[笔记 B]] `[[笔记 B]]`", "笔记 B", "新标题")
 let scene = @moon_orbit.local_scene(store, "a", depth=2, width=800.0, height=600.0)
 ```
 
@@ -129,7 +135,7 @@ let scene = @moon_orbit.local_scene(store, "a", depth=2, width=800.0, height=600
 
 ## 引擎与验证
 
-MoonBit 负责解析、索引、双链补全排序、知识库洞察、高亮分段和布局坐标。网页使用原生 DOM 与 SVG。在 `moonc v1.0.0-rc3` 实测中，原生 `moon bench` 的 **Wasm-GC 后端比 JS 快 1.85×–3.11×**（30 篇笔记搜索与补全仅 **45.45 µs**，局部 + 整库双布局 **704.04 µs**）；50 篇笔记的 JS JSON 工作区平均耗时为局部 2 跳 **2.175 ms**、整库 **2.722 ms**。
+MoonBit 负责解析、索引、双链补全、相关推荐、BFS 最短路径、安全重命名、知识库洞察、高亮分段和布局坐标。网页使用原生 DOM 与 SVG。在 `moonc v1.0.0-rc3` 实测中，原生 `moon bench` 的 **Wasm-GC 后端比 JS 快 1.97×–3.08×**（30 篇笔记搜索与补全仅 **43.97 µs**，推荐+路径+重命名 **21.79 µs**，局部 + 整库双布局 **657.92 µs**）。
 
 [实测环境与完整数据](./docs/benchmarks.md) · [架构与源码映射](./docs/architecture.md) · [接口与请求示例](./docs/bridge.md)
 
@@ -158,8 +164,11 @@ node scripts/bench.mjs
 
 ## 路线图
 
-### 已完成（`xinghuoQ/moon_orbit@0.1.2` / `v1.2.x`）
+### 已完成（`xinghuoQ/moon_orbit@0.2.0` / `v1.3.0`）
 
+- [x] **潜在相关笔记推荐**（`related_notes`）：基于共享邻居、共享标签与同目录加权评分，支持一键插入双链
+- [x] **最短知识路径探索**（`shortest_path`）：纯 MoonBit 确定性 BFS 计算任意两篇笔记间最短跳转链，并在 SVG 图谱中高亮整条路径
+- [x] **安全双链重命名重构**（`rewrite_wikilinks` / `rename_note_links_json`）：改标题时同步更新全库 `[[双链]]` 与 `[[双链|别名]]`，严格跳过 Frontmatter、围栏/缩进代码块、行内代码与转义
 - [x] 根包统一入口 `xinghuoQ/moon_orbit`（`pub using` 类型再导出）、标准黑盒测试与双端原生 `moon bench` 基准
 - [x] 上架 **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)**（`moon add xinghuoQ/moon_orbit`），全面适配 `moonc >= 1.0.0-rc3`
 - [x] `[[` 双链自动补全（MoonBit 标题/别名/幽灵节点排序与高亮分段）

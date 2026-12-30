@@ -12,14 +12,14 @@ The web app sends notes and view settings to the JS bridge. MoonBit parses the a
 | `src/parser/ast.mbt`、`block.mbt`、`table.mbt` | 定义语法树与解析开关，识别块结构、引用定义和表格 |
 | `src/parser/inline.mbt`、`inline_commonmark.mbt`、`inline_emphasis.mbt`、`entities.mbt` | 行内解析、强调配对、实体解码、双链和标签提取 |
 | `src/parser/frontmatter.mbt`、`footnotes.mbt`、`callout.mbt` | 文首元数据、脚注定义与回跳、提示块识别 |
-| `src/parser/outline.mbt`、`render.mbt`、`parser.mbt` | 标题纯文本、唯一锚点、统计、HTML 渲染和两条解析入口 |
-| `src/graph/graph.mbt`、`search.mbt`、`global.mbt`、`insights.mbt` | NoteStore 索引、反向链接与局部遍历、检索评分和高亮、整库图谱、双链补全候选排序与整库洞察统计 |
+| `src/parser/outline.mbt`、`render.mbt`、`refactor.mbt`、`parser.mbt` | 标题纯文本、唯一锚点、统计、HTML 渲染、安全双链重命名重构和两条解析入口 |
+| `src/graph/graph.mbt`、`search.mbt`、`global.mbt`、`insights.mbt`、`discovery.mbt` | NoteStore 索引、反向链接与局部遍历、检索评分和高亮、整库图谱、双链补全、整库洞察、相关笔记推荐与 BFS 最短知识路径 |
 | `src/layout/layout.mbt`、`global.mbt` | 局部同心轨道，整库按文件夹、度数降序和 ID 升序初始化，再做固定轮次的引力与斥力调整 |
 | `src/layout/scene.mbt`、`clearance.mbt` | 统一布局输出、固定坐标及画布边界，减少节点和标签重叠 |
-| `src/bridge/bridge.mbt`、`graph_options.mbt`、`vault_io.mbt` | 桥接函数、请求与响应、示例库、图谱选项、固定点校验、双链补全、整库洞察与版本化备份导入导出 |
-| `cmd/main/main.mbt` | 纯 MoonBit CLI 演示入口，在 JS 与 Wasm-GC 双端演示解析、洞察、补全、检索与布局 |
-| `web/index.html`、`style.css`、`app.js` | 三栏界面、双主题、笔记与偏好存储、导入导出、大纲、滚动联动与调用计时 |
-| `web/explorer.js`、`search.js`、`wikilink-suggest.js`、`vault-insights.js` | 文件夹树、快搜弹窗、`[[` 双链补全弹层、整库备份与洞察弹窗 |
+| `src/bridge/bridge.mbt`、`graph_options.mbt`、`vault_io.mbt`、`discover_refactor.mbt` | 桥接函数、示例库、图谱选项、固定点校验、双链补全、洞察、版本化备份、相关推荐、最短路径与安全双链重命名 |
+| `cmd/main/main.mbt` | 纯 MoonBit CLI 演示入口，在 JS 与 Wasm-GC 双端演示解析、洞察、补全、检索、布局、推荐、路径与重命名 |
+| `web/index.html`、`style.css`、`app.js` | 三栏界面、双主题、笔记与偏好存储、导入导出、大纲、滚动联动、标题改名双链同步与调用计时 |
+| `web/explorer.js`、`search.js`、`wikilink-suggest.js`、`vault-insights.js`、`discovery-panel.js` | 文件夹树、快搜弹窗、`[[` 双链补全、整库备份与洞察弹窗、可能相关推荐与最短路径探索 |
 | `web/graph-controls.js`、`graph-view.js` | 模式、过滤和固定偏好，SVG 绘制、缩放、平移、拖动与节点激活 |
 | `scripts/build-web.*`、`build-wasm.*`、`check-commonmark-spec.mjs`、`test-bridge.mjs`、`bench.mjs` | 双端构建、CommonMark 规范验证、端到端桥接测试与性能基准 |
 | `.github/workflows/ci.yml`、`pages.yml` | GitHub Actions 持续验证与 GitHub Pages 自动构建发布 |
@@ -36,6 +36,7 @@ The web app sends notes and view settings to the JS bridge. MoonBit parses the a
 | 双链、补全与标签 | `[[目标]]` 或 `[[目标\|显示文字]]`，按标题、ID、元数据别名依次解析；编辑区输入 `[[` 触发 MoonBit 排序补全。支持反向链接、创建缺失笔记、`#工作/计划` 等层级标签 |
 | 全文检索 | 标题、正文、文件夹匹配与标签取交集。左栏和快搜共享 MoonBit 高亮片段。快搜用 ↑ / ↓ 选择，Enter 打开，Esc 关闭 |
 | 知识库洞察与整库备份 | MoonBit 计算核心枢纽笔记、孤立笔记、未创建链接、高频标签与总字数；支持版本化 JSON 整库备份导出与校验恢复 |
+| 关联发现与安全重构 | 共享邻居/共享标签/同目录相关推荐一键插链；BFS 最短知识路径与 SVG 链路高亮；改名同步全库 `[[双链]]` 并严格跳过代码块与行内代码 |
 | 局部与整库图谱 | 局部显示 1 / 2 跳邻居。整库按文件夹和连接度排布，可过滤孤立节点与幽灵节点。支持方向箭头、悬停聚焦、缩放和平移 |
 | 节点固定 | 拖动释放后固定，Shift + 单击解除固定。两种模式分别保存坐标，MoonBit 重新布局时保留固定点并处理避让 |
 | 三栏工作台 | 文件夹管理、侧栏调宽与折叠、布局记忆、格式工具栏、纸白 / 月夜主题、分屏同步开关、文档统计和实时耗时 |
@@ -47,7 +48,7 @@ The web app sends notes and view settings to the JS bridge. MoonBit parses the a
 
 ```text
 MoonOrbit/
-├── moon.mod                     # xinghuoQ/moon_orbit@0.1.2 (mooncakes.io)
+├── moon.mod                     # xinghuoQ/moon_orbit@0.2.0 (mooncakes.io)
 ├── moon.pkg, moon_orbit.mbt     # root library facade & type re-exports
 ├── moon_orbit_test.mbt          # black-box public API tests
 ├── moon_orbit_bench_test.mbt    # native MoonBit JS & Wasm-GC benchmarks
@@ -58,7 +59,7 @@ MoonOrbit/
 ├── LICENSE                      # MIT License
 ├── THIRD_PARTY_LICENSES.md      # WHATWG BSD-3-Clause notice
 ├── .github/workflows/
-│   ├── ci.yml                   # format, check, JS & Wasm-GC tests, spec, bridge E2E
+│   ├── ci.yml                   # format, check, JS & Wasm-GC tests, bench, spec, bridge E2E
 │   └── pages.yml                # build web/bridge.js & deploy GitHub Pages
 ├── cmd/main/main.mbt            # pure MoonBit CLI engine showcase
 ├── src/
@@ -67,20 +68,20 @@ MoonOrbit/
 │   │   ├── inline.mbt, inline_commonmark.mbt, inline_emphasis.mbt
 │   │   ├── entities.mbt
 │   │   ├── frontmatter.mbt, footnotes.mbt, callout.mbt, outline.mbt
-│   │   └── parser.mbt, render.mbt
+│   │   └── parser.mbt, render.mbt, refactor.mbt
 │   ├── graph/
-│   │   └── graph.mbt, search.mbt, global.mbt, insights.mbt
+│   │   └── graph.mbt, search.mbt, global.mbt, insights.mbt, discovery.mbt
 │   ├── layout/
 │   │   └── layout.mbt, global.mbt, scene.mbt, clearance.mbt
 │   └── bridge/
-│       └── bridge.mbt, graph_options.mbt, vault_io.mbt
+│       └── bridge.mbt, graph_options.mbt, vault_io.mbt, discover_refactor.mbt
 ├── scripts/
 │   ├── build-web.sh, build-web.ps1
 │   ├── build-wasm.sh, build-wasm.ps1
 │   └── check-commonmark-spec.mjs, test-bridge.mjs, bench.mjs
 └── web/
     ├── index.html, style.css, app.js
-    ├── explorer.js, search.js, wikilink-suggest.js, vault-insights.js
+    ├── explorer.js, search.js, wikilink-suggest.js, vault-insights.js, discovery-panel.js
     └── graph-controls.js, graph-view.js
 ```
 

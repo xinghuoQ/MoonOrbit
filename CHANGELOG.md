@@ -2,6 +2,14 @@
 
 All notable changes to **MoonOrbit（月轨）** are documented in this file.
 
+## [0.2.0 (mooncakes.io) / v1.3.0] - 2026-12-30
+
+### Added
+- **相关笔记发现引擎（`src/graph/discovery.mbt`）**：新增 `NoteStore::related_notes` 与 `related_notes_json`，基于共享无向邻居（+30）、共享标签（+20）与同文件夹（+10）为未链接笔记打分推荐；Web 端在反向链接区下方展示「可能相关」胶囊，支持点击跳转与 `+` 一键插入 `[[双链]]`。
+- **最短知识路径探索（`src/graph/discovery.mbt`）**：新增 `NoteStore::shortest_path` 与 `shortest_path_json`，使用确定性 BFS 计算任意两篇笔记之间的最短跳转路径；Web 端图谱栏新增路径选择器，可在 SVG 图谱中高亮整条路径与经过的边。
+- **安全双链重命名重构（`src/parser/refactor.mbt` & `src/bridge/discover_refactor.mbt`）**：新增 `rewrite_wikilinks` 与 `rename_note_links_json`，全库同步更新 `[[旧标题]]` 与 `[[旧标题|别名]]`，严格跳过 YAML Frontmatter、围栏/缩进代码块、行内代码跨度与转义括号；Web 端修改笔记标题后自动检测引用并提示一键同步。
+- 根包门面 `xinghuoQ/moon_orbit`、CLI 演示（`cmd/main`）、黑盒测试与原生 `moon bench` 均已覆盖上述三项新能力（全库增至 **340 项双端测试**、**6 项原生基准**、**13 个桥接导出**）。
+
 ## [0.1.2 (mooncakes.io)] - 2026-12-28
 
 ### Added

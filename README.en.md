@@ -23,7 +23,7 @@
 <p align="center">
   <a href="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml"><img src="https://github.com/xinghuoQ/MoonOrbit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <br>
-  <code>mooncakes: xinghuoQ/moon_orbit@0.1.2</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>330 tests · 5 native benches · JS &amp; Wasm-GC</code><br>
+  <code>mooncakes: xinghuoQ/moon_orbit@0.2.0</code> &nbsp; <code>moonc >= 1.0.0-rc3</code> &nbsp; <code>CommonMark 0.31.2 · 652 / 652 (100%)</code> &nbsp; <code>340 tests · 6 native benches · JS &amp; Wasm-GC</code><br>
   <code>Zero npm dependencies</code> &nbsp; <a href="./LICENSE">MIT</a> · <a href="./THIRD_PARTY_LICENSES.md">BSD-3-Clause</a>
 </p>
 
@@ -48,6 +48,9 @@ Write `[[Lunar calendar]]` and a new connection appears in the graph. Even if th
 | Goal | Try this |
 | --- | --- |
 | Autocomplete links while typing | Type `[[` in the editor to open MoonBit-ranked suggestions across titles, aliases and unresolved ghost nodes. Press Enter or Tab to insert. |
+| Discover unlinked connections | Check **可能相关** below backlinks for notes sharing neighbors or tags, and click `+` to insert `[[Title]]` immediately. |
+| Explore shortest paths | Pick any target note in the graph pane to compute the shortest BFS knowledge path and highlight it across the SVG graph. |
+| Safely refactor note renames | Rename a note title to update `[[Old]]` / `[[Old\|Alias]]` references vault-wide while preserving code blocks, inline code and frontmatter. |
 | Navigate a long draft | Jump to a heading in the outline. Scroll either pane to keep the source and preview together. The status bar shows word count, headings, reading time and engine latency. |
 | Give a note another name | Add `aliases: [Moon guide]` to its frontmatter and link to it with `[[Moon guide]]`. Frontmatter tags merge with inline tags. |
 | Find a passage | Press `Ctrl/Cmd + K` for highlighted excerpts. Use the arrow keys and Enter to open a result, or narrow a sidebar search by tag. |
@@ -120,6 +123,9 @@ let store = @moon_orbit.store_from_notes([
 let hits = @moon_orbit.search_vault(store, "Note", tag="#moonbit")
 let suggestions = @moon_orbit.suggest_links(store, "Core")
 let insights = @moon_orbit.vault_insights(store, top_limit=5)
+let related = @moon_orbit.related_notes(store, "a", limit=3)
+let path = @moon_orbit.shortest_path(store, "a", "b")
+let renamed = @moon_orbit.rewrite_wikilinks("[[Note B]] `[[Note B]]`", "Note B", "Renamed")
 let scene = @moon_orbit.local_scene(store, "a", depth=2, width=800.0, height=600.0)
 ```
 
@@ -127,7 +133,7 @@ Generated public interfaces live in `pkg.generated.mbti` ([root](./pkg.generated
 
 ## Engine and verification
 
-MoonBit parses Markdown, indexes links, ranks autocomplete suggestions, computes vault insights, splits search highlights and positions graph nodes. The UI uses native DOM and SVG. In native `moon bench` runs on `moonc v1.0.0-rc3`, **Wasm-GC runs 1.85×–3.11× faster than JS** (**45.45 µs** for search + autocomplete and **704.04 µs** for local + global layout on 30 notes). In the 50-note JS JSON bridge run, local 2-hop workspace averaged **2.175 ms** and global vault averaged **2.722 ms**.
+MoonBit parses Markdown, indexes links, ranks autocomplete suggestions, recommends related notes, computes BFS shortest paths, safely rewrites renamed wikilinks, computes vault insights and positions graph nodes. In native `moon bench` runs on `moonc v1.0.0-rc3`, **Wasm-GC runs 1.97×–3.08× faster than JS** (**43.97 µs** for search + autocomplete, **21.79 µs** for related notes + shortest path + safe rename, and **657.92 µs** for local + global layout on 30 notes).
 
 [Release measurements](./docs/benchmarks.md) · [Source map](./docs/architecture.md) · [Bridge API examples](./docs/bridge.md) · Technical references include English summaries and detailed Chinese notes.
 
@@ -156,8 +162,11 @@ The first spec run downloads the official cases. Use `node scripts/bench.mjs --j
 
 ## Roadmap
 
-### Shipped (`xinghuoQ/moon_orbit@0.1.2` / `v1.2.x`)
+### Shipped (`xinghuoQ/moon_orbit@0.2.0` / `v1.3.0`)
 
+- [x] **Related notes discovery** (`related_notes`): scores unlinked notes by shared neighbors, shared tags and folder proximity with one-click link insertion
+- [x] **Shortest knowledge path** (`shortest_path`): deterministic MoonBit BFS pathfinder with SVG graph path highlighting
+- [x] **Safe wikilink rename refactoring** (`rewrite_wikilinks` / `rename_note_links_json`): updates `[[Old]]` / `[[Old|Alias]]` vault-wide while skipping frontmatter, code blocks, inline code and escapes
 - [x] Root facade package `xinghuoQ/moon_orbit` (`pub using` re-exports), black-box tests and dual-target native `moon bench` suite
 - [x] Published to **[mooncakes.io](https://mooncakes.io/docs/xinghuoQ/moon_orbit)** (`moon add xinghuoQ/moon_orbit`) with full `moonc >= 1.0.0-rc3` compatibility
 - [x] `[[` wikilink autocomplete ranked by title, alias and unresolved ghost links

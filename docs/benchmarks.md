@@ -2,7 +2,7 @@
 
 # 可复现验证与性能基准 · Verification and benchmarks
 
-**`xinghuoQ/moon_orbit@0.1.2` (`moonc v1.0.0-rc3`) release snapshot** · Run the commands below from the repository root with MoonBit (`moonc >= 1.0.0-rc3`) and Node.js 18+. Native `moon bench` benchmarks compare JS and Wasm-GC directly inside MoonBit with zero JS string-ABI overhead. The `scripts/bench.mjs` suite additionally measures the JS JSON bridge across 10 warmups and 40 timed runs.
+**`xinghuoQ/moon_orbit@0.2.0` (`moonc v1.0.0-rc3`) release snapshot** · Run the commands below from the repository root with MoonBit (`moonc >= 1.0.0-rc3`) and Node.js 18+. Native `moon bench` benchmarks compare JS and Wasm-GC directly inside MoonBit with zero JS string-ABI overhead. The `scripts/bench.mjs` suite additionally measures the JS JSON bridge across 10 warmups and 40 timed runs.
 
 ## 终审记录 · Release checks
 
@@ -13,13 +13,13 @@
 | `moon info` | 通过，公开接口已是最新 |
 | `moon fmt --check` | 通过，代码格式与清单规范一致 |
 | `moon check --deny-warn` | 通过，0 警告 |
-| `moon test` | JS 330 / 330，失败 0（含根包黑盒测试） |
-| `moon test --target wasm-gc` | Wasm-GC 330 / 330，失败 0 |
-| `moon bench` & `--target wasm-gc` | 双端 5 / 5 原生基准全通过，Wasm-GC 快 1.10×–3.11× |
-| `moon run cmd/main` & `--target wasm-gc` | 双后端输出一致，覆盖解析、洞察、补全、检索与布局 |
-| `moon package --list` | 通过，生成干净的 `xinghuoQ-moon_orbit-0.1.2.zip`（排除演示大图与缓存） |
+| `moon test` | JS 340 / 340，失败 0（含根包黑盒测试） |
+| `moon test --target wasm-gc` | Wasm-GC 340 / 340，失败 0 |
+| `moon bench` & `--target wasm-gc` | 双端 6 / 6 原生基准全通过，Wasm-GC 快 1.04×–3.08× |
+| `moon run cmd/main` & `--target wasm-gc` | 双后端输出一致，覆盖解析、洞察、补全、检索、布局、推荐、路径与重命名 |
+| `moon package --list` | 通过，生成干净的 `xinghuoQ-moon_orbit-0.2.0.zip`（排除演示大图与缓存） |
 | `node scripts/check-commonmark-spec.mjs --strict` | `Total: 652 / 652 (100.00%)`，退出码 0 |
-| `node scripts/test-bridge.mjs` | 10 个桥接导出函数与 7 个前端模块校验全部通过 |
+| `node scripts/test-bridge.mjs` | 13 个桥接导出函数与 8 个前端模块校验全部通过 |
 | `node scripts/bench.mjs` | 两个后端构建成功，四组 JS 负载通过结果校验 |
 | `git ls-files -ci --exclude-standard` | 0 条输出，无构建产物或缓存误跟踪 |
 
@@ -33,11 +33,12 @@
 
 | 基准项（[moon_orbit_bench_test.mbt](../moon_orbit_bench_test.mbt)） | JS 平均耗时 | Wasm-GC 平均耗时 | Wasm-GC 加速比 |
 | --- | ---: | ---: | ---: |
-| `render_commonmark`（40 节标准文档） | 814.86 µs | **440.08 µs** | **1.85×** |
-| `parse_markdown`（25 节富扩展文档） | 835.77 µs | **757.45 µs** | **1.10×** |
-| `store_from_notes` + `vault_insights`（30 篇互链笔记） | 1.26 ms | **529.32 µs** | **2.38×** |
-| `search_vault` + `suggest_links`（30 篇笔记检索与别名补全） | 141.25 µs | **45.45 µs** | **3.11×** |
-| `local_scene`（2 跳）+ `global_scene`（30 篇笔记布局） | 1.54 ms | **704.04 µs** | **2.19×** |
+| `render_commonmark`（40 节标准文档） | 767.74 µs | **389.62 µs** | **1.97×** |
+| `parse_markdown`（25 节富扩展文档） | 768.87 µs | **736.62 µs** | **1.04×** |
+| `store_from_notes` + `vault_insights`（30 篇互链笔记） | 1.13 ms | **513.99 µs** | **2.20×** |
+| `search_vault` + `suggest_links`（30 篇笔记检索与别名补全） | 135.64 µs | **43.97 µs** | **3.08×** |
+| `local_scene`（2 跳）+ `global_scene`（30 篇笔记布局） | 1.39 ms | **657.92 µs** | **2.11×** |
+| `related_notes` + `shortest_path` + `rewrite_wikilinks`（30 篇笔记） | 54.50 µs | **21.79 µs** | **2.50×** |
 
 ## JS 桥接性能 · JS release bridge benchmarks
 

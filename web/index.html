@@ -169,13 +169,21 @@
         <span id="engine-timing" tabindex="0">MoonBit · — ms</span>
       </div>
 
-      <section class="backlinks" aria-label="反向链接">
+      <section class="backlinks" aria-label="反向链接与关联推荐">
         <header class="backlinks-head">
           <span>反向链接</span>
           <span id="backlink-count" class="count">0</span>
           <span class="backlinks-hint">引用当前笔记的笔记</span>
         </header>
         <ul id="backlink-list" class="backlink-list"></ul>
+        <div id="related-row" class="related-row" hidden>
+          <div class="related-head">
+            <span>可能相关</span>
+            <span id="related-count" class="count">0</span>
+            <span class="backlinks-hint">共享邻居或标签 · 点击 + 插入双链</span>
+          </div>
+          <ul id="related-list" class="related-list"></ul>
+        </div>
       </section>
     </main>
 
@@ -207,6 +215,13 @@
         </div>
         <button type="button" id="clear-pins" title="清除当前模式的全部固定位置" hidden>取消固定</button>
       </div>
+
+      <div class="path-bar">
+        <label class="path-label" for="path-target">路径</label>
+        <select id="path-target" class="path-select" aria-label="探索到目标笔记的最短知识路径"></select>
+        <button id="path-clear" type="button" class="path-clear" title="清除路径高亮" aria-label="清除路径高亮" hidden>×</button>
+      </div>
+      <div id="path-result" class="path-result" hidden></div>
 
       <div class="legend" aria-label="图例">
         <span><i class="dot dot-center"></i>当前笔记</span>

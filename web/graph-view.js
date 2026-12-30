@@ -95,6 +95,8 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate, onPin }) {
   let layout = null;
   let view = { scale: 1, tx: 0, ty: 0 };
   let highlightId = null;
+  let pathNodeIds = new Set();
+  let pathEdgeKeys = new Set();
   const overrides = new Map();
   const nodeById = new Map();
   const nodeGroups = new Map();
@@ -367,6 +369,7 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate, onPin }) {
       });
     }
     applyTransform();
+    applyHighlight();
   }
 
   function setLayout(next, options = {}) {
@@ -386,17 +389,37 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate, onPin }) {
 
   function applyHighlight() {
     if (!highlightId) {
+      if (pathNodeIds.size > 0) {
+        for (const entry of edgeEntries) {
+          const onPath = pathEdgeKeys.has(`${entry.source}::${entry.target}`);
+          entry.el.classList.remove('is-hot');
+          entry.el.classList.toggle('is-path', onPath);
+          entry.el.classList.toggle('is-dim', !onPath);
+          entry.el.setAttribute(
+            'marker-end',
+            onPath ? 'url(#edge-arrow-hot)' : 'url(#edge-arrow)',
+          );
+        }
+        for (const [id, group] of nodeGroups) {
+          const onPath = pathNodeIds.has(id);
+          group.classList.remove('is-related');
+          group.classList.toggle('is-path', onPath);
+          group.classList.toggle('is-dim', !onPath);
+        }
+        return;
+      }
       for (const { el } of edgeEntries) {
-        el.classList.remove('is-hot', 'is-dim');
+        el.classList.remove('is-hot', 'is-dim', 'is-path');
         el.setAttribute('marker-end', 'url(#edge-arrow)');
       }
       for (const group of nodeGroups.values()) {
-        group.classList.remove('is-dim', 'is-related');
+        group.classList.remove('is-dim', 'is-related', 'is-path');
       }
       return;
     }
     const related = new Set([highlightId]);
     for (const entry of edgeEntries) {
+      entry.el.classList.remove('is-path');
       if (entry.source === highlightId || entry.target === highlightId) {
         related.add(entry.source);
         related.add(entry.target);
@@ -411,9 +434,22 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate, onPin }) {
     }
     for (const [id, group] of nodeGroups) {
       const isRelated = related.has(id);
+      group.classList.remove('is-path');
       group.classList.toggle('is-dim', !isRelated);
       group.classList.toggle('is-related', id !== highlightId && isRelated);
     }
+  }
+
+  function setPathHighlight(ids) {
+    pathNodeIds = new Set(Array.isArray(ids) ? ids : []);
+    pathEdgeKeys = new Set();
+    if (Array.isArray(ids) && ids.length >= 2) {
+      for (let i = 0; i < ids.length - 1; i += 1) {
+        pathEdgeKeys.add(`${ids[i]}::${ids[i + 1]}`);
+        pathEdgeKeys.add(`${ids[i + 1]}::${ids[i]}`);
+      }
+    }
+    applyHighlight();
   }
 
   function highlight(id) {
@@ -543,6 +579,7 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate, onPin }) {
     view.ty = pointY - (pointY - view.ty) * applied;
     view.scale = nextScale;
     applyTransform();
+    applyHighlight();
   }
 
   function zoomBy(factor) {
@@ -585,6 +622,7 @@ export function createGraphView({ svg, canvas, emptyEl, onActivate, onPin }) {
 
   return {
     setLayout,
+    setPathHighlight,
     reset,
     zoomIn: () => zoomBy(ZOOM_STEP),
     zoomOut: () => zoomBy(1 / ZOOM_STEP),

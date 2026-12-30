@@ -14,7 +14,10 @@ import {
   get_sample_notes_json,
   import_vault_json,
   query_notes_json,
+  related_notes_json,
+  rename_note_links_json,
   render_markdown_json,
+  shortest_path_json,
   suggest_links_json,
   vault_insights_json,
 } from './bridge.js';
@@ -24,6 +27,7 @@ import { createGraphControls } from './graph-controls.js';
 import { createGraphView } from './graph-view.js';
 import { bindWikilinkSuggest } from './wikilink-suggest.js';
 import { bindVaultTools } from './vault-insights.js';
+import { createDiscoveryPanel } from './discovery-panel.js';
 
 const STORAGE_KEY = 'moonorbit.vault.v1';
 const SAMPLE_ACTIVE_ID = 'guide';
@@ -118,6 +122,12 @@ const els = {
   timing: $('#engine-timing'),
   backlinkCount: $('#backlink-count'),
   backlinkList: $('#backlink-list'),
+  relatedRow: $('#related-row'),
+  relatedCount: $('#related-count'),
+  relatedList: $('#related-list'),
+  pathTarget: $('#path-target'),
+  pathClear: $('#path-clear'),
+  pathResult: $('#path-result'),
   depthSwitch: $('.depth-switch'),
   graphZoomIn: $('#graph-zoom-in'),
   graphZoomOut: $('#graph-zoom-out'),
@@ -137,6 +147,52 @@ const graphView = createGraphView({
   emptyEl: els.graphEmpty,
   onActivate: activateGraphNode,
 });
+const discoveryPanel = createDiscoveryPanel({
+  relatedRow: els.relatedRow,
+  relatedCount: els.relatedCount,
+  relatedList: els.relatedList,
+  pathSelect: els.pathTarget,
+  pathClear: els.pathClear,
+  pathResult: els.pathResult,
+  runRelated(activeId) {
+    try {
+      return JSON.parse(
+        related_notes_json(
+          JSON.stringify({ notes: notesPayload(), active_id: activeId, limit: 4 }),
+        ),
+      );
+    } catch {
+      return null;
+    }
+  },
+  runShortestPath(fromId, toId) {
+    try {
+      return JSON.parse(
+        shortest_path_json(
+          JSON.stringify({ notes: notesPayload(), from_id: fromId, to_id: toId }),
+        ),
+      );
+    } catch {
+      return null;
+    }
+  },
+  onSelectNote: selectNote,
+  onInsertLink(title) {
+    const note = activeNote();
+    if (!note) return;
+    const editor = els.editor;
+    const prefix = editor.value && !editor.value.endsWith('\n') ? '\n\n' : '';
+    const snippet = `${prefix}相关：[[${title}]]`;
+    const pos = editor.value.length;
+    editor.setRangeText(snippet, pos, pos, 'end');
+    notifyEditorChanged();
+    toast(`已插入 [[${title}]]`);
+  },
+  onPathChange(ids) {
+    graphView.setPathHighlight(ids);
+  },
+});
+let titleEditOrigin = null;
 
 // ---------------------------------------------------------------------------
 // Small utilities
@@ -888,6 +944,11 @@ function moveNoteToFolder(id, folder) {
 function normalizeActiveTitle() {
   const note = activeNote();
   if (!note) return;
+  const previousTitle =
+    titleEditOrigin && titleEditOrigin.id === note.id
+      ? titleEditOrigin.title.trim()
+      : '';
+  titleEditOrigin = null;
   const normalized = uniqueTitle(note.title, note.id);
   if (note.title !== normalized) {
     updateNote(note.id, { title: normalized });
@@ -895,6 +956,39 @@ function normalizeActiveTitle() {
     persist();
     renderTree();
     scheduleCompute();
+  }
+  if (previousTitle && previousTitle !== normalized) {
+    try {
+      const preview = JSON.parse(
+        rename_note_links_json(
+          JSON.stringify({
+            notes: notesPayload(),
+            old_title: previousTitle,
+            new_title: normalized,
+          }),
+        ),
+      );
+      if (preview && preview.ok === true && preview.total_replacements > 0) {
+        const confirmed = window.confirm(
+          `标题已改为「${normalized}」。检测到 ${preview.updated_count} 篇笔记中有 ${preview.total_replacements} 处 [[${previousTitle}]] 双链引用，是否自动同步更新（自动跳过代码块与行内代码）？`,
+        );
+        if (confirmed) {
+          state.notes = preview.notes;
+          state.editorNoteId = null;
+          state.graphSignature = null;
+          persist();
+          refreshTagCache();
+          loadEditor({ force: true });
+          renderTree();
+          computeAndRender();
+          toast(
+            `已同步更新 ${preview.updated_count} 篇笔记中的 ${preview.total_replacements} 处双链`,
+          );
+        }
+      }
+    } catch (error) {
+      console.warn('MoonBit 双链同步重命名失败。', error);
+    }
   }
 }
 
@@ -1304,6 +1398,7 @@ function computeAndRender() {
   renderBacklinks(data.backlinks || []);
   renderUnresolved(data.unresolved_links || []);
   graphView.setLayout(layout, { preserveView });
+  discoveryPanel.update({ notes: state.notes, activeId: note.id, layout });
   const scope = layout?.mode === 'global' ? '整库' : `${state.depth} 跳`;
   els.graphMeta.textContent = layout
     ? `${layout.nodes.length} 节点 · ${layout.edges.length} 连线 · ${scope}`
@@ -1638,6 +1733,13 @@ function bindEvents() {
     renderTree();
     computeAndRender();
     toast('示例笔记库已恢复');
+  });
+
+  els.titleInput.addEventListener('focus', () => {
+    const note = activeNote();
+    if (note) {
+      titleEditOrigin = { id: note.id, title: note.title };
+    }
   });
 
   els.titleInput.addEventListener('input', () => {

@@ -40,6 +40,9 @@ const expectedExports = [
   'import_vault_json',
   'suggest_links_json',
   'vault_insights_json',
+  'related_notes_json',
+  'shortest_path_json',
+  'rename_note_links_json',
 ];
 for (const name of expectedExports) {
   assert.equal(typeof api[name], 'function', `Missing bridge export: ${name}`);
@@ -148,7 +151,43 @@ assert.equal(imported.summary.renamed_ids, 0);
 const badImport = JSON.parse(api.import_vault_json('{"format":"unknown","notes":[]}'));
 assert.equal(badImport.ok, false);
 
-console.log('5. Syntax-checking frontend ES modules...');
+console.log('5. Testing related notes, shortest path, and safe rename refactoring...');
+const relatedResp = JSON.parse(
+  api.related_notes_json(
+    JSON.stringify({ notes: sampleNotes, active_id: 'guide', limit: 4 }),
+  ),
+);
+assert.equal(relatedResp.ok, true);
+assert.equal(relatedResp.related[0].id, 'tags');
+
+const pathResp = JSON.parse(
+  api.shortest_path_json(
+    JSON.stringify({ notes: sampleNotes, from_id: 'guide', to_id: 'tags' }),
+  ),
+);
+assert.equal(pathResp.ok, true);
+assert.equal(pathResp.path.found, true);
+assert.equal(pathResp.path.hops, 2);
+
+const renameResp = JSON.parse(
+  api.rename_note_links_json(
+    JSON.stringify({
+      notes: [
+        { id: 'a', title: 'A', content: 'See [[Old]] and `[[Old]]`\n```\n[[Old]]\n```\n[[Old|Alias]]', folder: '' },
+      ],
+      old_title: 'Old',
+      new_title: 'New',
+    }),
+  ),
+);
+assert.equal(renameResp.ok, true);
+assert.equal(renameResp.updated_count, 1);
+assert.equal(renameResp.total_replacements, 2);
+assert.ok(renameResp.notes[0].content.includes('See [[New]]'));
+assert.ok(renameResp.notes[0].content.includes('`[[Old]]`'));
+assert.ok(renameResp.notes[0].content.includes('[[New|Alias]]'));
+
+console.log('6. Syntax-checking frontend ES modules...');
 const webDir = new URL('web/', root);
 const jsFiles = readdirSync(webDir).filter(
   (file) => file.endsWith('.js') && file !== 'bridge.js',

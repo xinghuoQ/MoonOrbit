@@ -2845,6 +2845,186 @@ summary.callout-title { cursor: pointer; }
 }
 
 /* ==========================================================================
+   Related notes & shortest-path explorer
+   ========================================================================== */
+
+.related-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.related-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.related-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.related-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px dashed var(--gold-line);
+  border-radius: var(--radius-pill);
+  background: var(--gold-soft);
+  overflow: hidden;
+}
+
+.related-chip-open {
+  padding: 4px 8px 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.related-chip-open:hover {
+  color: var(--accent);
+}
+
+.related-chip-add {
+  padding: 4px 8px 4px 6px;
+  border: 0;
+  border-left: 1px solid var(--gold-line);
+  background: transparent;
+  color: var(--gold);
+  font: 600 13px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.related-chip-add:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.path-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 18px 8px;
+}
+
+.path-label {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.path-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel-soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.path-clear {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel-soft);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.path-clear:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.path-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 0 18px 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+
+.path-badge {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.path-badge.is-none {
+  background: var(--muted);
+}
+
+.path-step {
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.path-step:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.path-step.is-ghost {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.path-arrow,
+.path-hint {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#graph-svg .edge.is-path {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  opacity: 1;
+}
+
+#graph-svg .node.is-path .node-dot {
+  stroke: var(--gold);
+  stroke-width: 2.8;
+}
+
+#graph-svg .node.is-path .node-label {
+  fill: var(--ink);
+  font-weight: 650;
+}
+
+/* ==========================================================================
    Reduced motion
    ========================================================================== */
 

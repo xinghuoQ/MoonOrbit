@@ -12,6 +12,8 @@ pub fn parser_status() -> String
 
 pub fn render_commonmark(String) -> String
 
+pub fn rewrite_wikilinks(String, String, String) -> RewriteResult
+
 // Errors
 
 // Types and methods
@@ -37,6 +39,12 @@ pub struct ParseResult {
   aliases : Array[String]
   headings : Array[HeadingInfo]
   stats : DocumentStats
+}
+
+#derive(@json.ToJson)
+pub struct RewriteResult {
+  content : String
+  replacements : Int32
 }
 
 pub struct WikiLink {

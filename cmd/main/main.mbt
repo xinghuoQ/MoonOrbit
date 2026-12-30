@@ -34,7 +34,7 @@ fn parse_sample_notes() -> Array[@graph.Note] {
 ///|
 fn main {
   println(
-    "MoonOrbit (xinghuoQ/moon_orbit 0.1.2) — MoonBit Markdown & Knowledge Graph Engine",
+    "MoonOrbit (xinghuoQ/moon_orbit 0.2.0) — MoonBit Markdown & Knowledge Graph Engine",
   )
   println("Status: " + @bridge.bridge_status())
   println("")
@@ -157,5 +157,45 @@ fn main {
     " nodes, " +
     global_scene.edges.length().to_string() +
     " edges",
+  )
+  println("")
+
+  // 4. Discovery & Safe Rename Refactoring
+  let related = store.related_notes("guide", limit=3)
+  let path = store.shortest_path("guide", "tags")
+  let rewritten = @parser.rewrite_wikilinks(
+    "Link [[双链笔记]] and `[[双链笔记]]`", "双链笔记", "双向链接",
+  )
+  println("[Discovery & Refactor]")
+  if related.length() > 0 {
+    println(
+      "  Related to guide: " +
+      related[0].title +
+      " (score=" +
+      related[0].score.to_string() +
+      ")",
+    )
+  }
+  if path.found {
+    let labels = path.nodes.map(n => n.title)
+    let sb = StringBuilder()
+    for i, label in labels {
+      if i > 0 {
+        sb.write_string(" -> ")
+      }
+      sb.write_string(label)
+    }
+    println(
+      "  Shortest path   : " +
+      sb.to_string() +
+      " (" +
+      path.hops.to_string() +
+      " hops)",
+    )
+  }
+  println(
+    "  Safe rename     : " +
+    rewritten.replacements.to_string() +
+    " link rewritten (code span preserved)",
   )
 }

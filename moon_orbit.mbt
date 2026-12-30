@@ -4,6 +4,7 @@ pub using @parser {
   type WikiLink,
   type HeadingInfo,
   type DocumentStats,
+  type RewriteResult,
 }
 
 ///|
@@ -22,6 +23,9 @@ pub using @graph {
   type HubNote,
   type TagStat,
   type VaultInsights,
+  type RelatedNote,
+  type PathNode,
+  type PathResult,
 }
 
 ///|
@@ -47,6 +51,18 @@ pub fn parse_markdown(input : String) -> @parser.ParseResult {
 /// examples), with all MoonOrbit editor extensions disabled.
 pub fn render_commonmark(input : String) -> String {
   @parser.render_commonmark(input)
+}
+
+///|
+/// Safely rewrite `[[old_target]]` and `[[old_target|alias]]` wikilinks to
+/// `new_target` in a Markdown document while skipping YAML frontmatter,
+/// fenced/indented code blocks, inline code spans and escaped brackets.
+pub fn rewrite_wikilinks(
+  input : String,
+  old_target : String,
+  new_target : String,
+) -> @parser.RewriteResult {
+  @parser.rewrite_wikilinks(input, old_target, new_target)
 }
 
 ///|
@@ -121,6 +137,27 @@ pub fn vault_insights(
   top_limit~ : Int32 = 5,
 ) -> @graph.VaultInsights {
   store.vault_insights(top_limit~)
+}
+
+///|
+/// Recommend unlinked notes potentially related to `id` based on shared
+/// undirected neighbors, shared tags and folder proximity.
+pub fn related_notes(
+  store : @graph.NoteStore,
+  id : String,
+  limit~ : Int32 = 5,
+) -> Array[@graph.RelatedNote] {
+  store.related_notes(id, limit~)
+}
+
+///|
+/// Find the shortest undirected knowledge path between `from_id` and `to_id`.
+pub fn shortest_path(
+  store : @graph.NoteStore,
+  from_id : String,
+  to_id : String,
+) -> @graph.PathResult {
+  store.shortest_path(from_id, to_id)
 }
 
 ///|

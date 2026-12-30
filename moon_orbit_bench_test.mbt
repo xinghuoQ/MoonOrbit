@@ -122,3 +122,20 @@ test "bench local and global scene layout (30 notes)" (b : @bench.T) {
     b.keep((local_s.nodes.length(), global_s.nodes.length()))
   })
 }
+
+///|
+test "bench related notes, shortest path and safe rename (30 notes)" (
+  b : @bench.T,
+) {
+  let notes = build_bench_notes(30)
+  let store = @moon_orbit.store_from_notes(notes)
+  let sample = notes[0].content
+  b.bench(fn() {
+    let recs = @moon_orbit.related_notes(store, "n0", limit=5)
+    let path = @moon_orbit.shortest_path(store, "n0", "n15")
+    let renamed = @moon_orbit.rewrite_wikilinks(
+      sample, "记录 1", "新记录 1",
+    )
+    b.keep((recs.length(), path.hops, renamed.replacements))
+  })
+}

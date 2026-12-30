@@ -28,9 +28,15 @@ pub fn parse_markdown(String) -> @parser.ParseResult
 
 pub fn pin(Double, Double) -> @layout.Pin
 
+pub fn related_notes(@graph.NoteStore, String, limit? : Int32) -> Array[@graph.RelatedNote]
+
 pub fn render_commonmark(String) -> String
 
+pub fn rewrite_wikilinks(String, String, String) -> @parser.RewriteResult
+
 pub fn search_vault(@graph.NoteStore, String, tag? : String) -> Array[@graph.SearchResult]
+
+pub fn shortest_path(@graph.NoteStore, String, String) -> @graph.PathResult
 
 pub fn store_from_notes(Array[@graph.Note], canonical_order? : Bool) -> @graph.NoteStore
 
@@ -69,9 +75,17 @@ pub using @graph {type NoteSummary}
 
 pub using @parser {type ParseResult}
 
+pub using @graph {type PathNode}
+
+pub using @graph {type PathResult}
+
 pub using @layout {type Pin}
 
 pub using @layout {type PositionedNode}
+
+pub using @graph {type RelatedNote}
+
+pub using @parser {type RewriteResult}
 
 pub using @layout {type Scene}
 

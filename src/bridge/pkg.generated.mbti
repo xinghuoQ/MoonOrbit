@@ -14,9 +14,15 @@ pub fn import_vault_json(String) -> String
 
 pub fn query_notes_json(String) -> String
 
+pub fn related_notes_json(String) -> String
+
+pub fn rename_note_links_json(String) -> String
+
 pub fn render_commonmark(String) -> String
 
 pub fn render_markdown_json(String) -> String
+
+pub fn shortest_path_json(String) -> String
 
 pub fn suggest_links_json(String) -> String
 

@@ -100,3 +100,32 @@ test "root facade builds non-overlapping local and global scenes with pins" {
   assert_eq(global_filtered.mode, "global")
   assert_eq(global_filtered.nodes.length(), 3)
 }
+
+///|
+test "root facade discovers related notes, shortest path and rewrites wikilinks safely" {
+  let store = @moon_orbit.store_from_notes([
+    @moon_orbit.note("a", "Start", "[[Bridge]] #moonbit", folder="Docs"),
+    @moon_orbit.note("b", "Bridge", "[[End]]"),
+    @moon_orbit.note("c", "End", "Back to [[Bridge]] #moonbit", folder="Docs"),
+  ])
+
+  let recs = @moon_orbit.related_notes(store, "a")
+  assert_eq(recs.length(), 1)
+  assert_eq(recs[0].id, "c")
+  assert_eq(recs[0].shared_neighbors, ["Bridge"])
+  assert_eq(recs[0].shared_tags, ["moonbit"])
+
+  let path = @moon_orbit.shortest_path(store, "a", "c")
+  assert_true(path.found)
+  assert_eq(path.hops, 2)
+  assert_eq(path.nodes.length(), 3)
+
+  let rewritten = @moon_orbit.rewrite_wikilinks(
+    "Visit [[Bridge]] and `[[Bridge]]` plus [[Bridge|Hub]]", "Bridge", "Gateway",
+  )
+  assert_eq(rewritten.replacements, 2)
+  assert_eq(
+    rewritten.content,
+    "Visit [[Gateway]] and `[[Bridge]]` plus [[Gateway|Hub]]",
+  )
+}

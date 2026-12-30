@@ -81,10 +81,12 @@ pub fn NoteStore::list_notes(Self) -> Array[Note]
 pub fn NoteStore::list_tags(Self) -> Array[String]
 pub fn NoteStore::new() -> Self
 pub fn NoteStore::notes_in_folder(Self, String) -> Array[Note]
+pub fn NoteStore::related_notes(Self, String, limit? : Int32) -> Array[RelatedNote]
 pub fn NoteStore::remove_note(Self, String) -> Bool
 pub fn NoteStore::resolve_target(Self, String) -> String?
 pub fn NoteStore::search_notes(Self, String) -> Array[Note]
 pub fn NoteStore::set_note_folder(Self, String, String) -> Bool
+pub fn NoteStore::shortest_path(Self, String, String) -> PathResult
 pub fn NoteStore::suggest_link_targets(Self, String, exclude_id? : String, limit? : Int32) -> Array[LinkSuggestion]
 pub fn NoteStore::upsert_note(Self, Note) -> Unit
 pub fn NoteStore::vault_insights(Self, top_limit? : Int32) -> VaultInsights
@@ -94,6 +96,34 @@ pub struct NoteSummary {
   id : String
   title : String
   folder : String
+}
+
+#derive(@json.ToJson)
+pub struct PathNode {
+  id : String
+  title : String
+  folder : String
+  exists : Bool
+}
+
+#derive(@json.ToJson)
+pub struct PathResult {
+  from_id : String
+  to_id : String
+  found : Bool
+  hops : Int32
+  nodes : Array[PathNode]
+}
+
+#derive(@json.ToJson)
+pub struct RelatedNote {
+  id : String
+  title : String
+  folder : String
+  score : Int32
+  shared_neighbors : Array[String]
+  shared_tags : Array[String]
+  same_folder : Bool
 }
 
 #derive(@json.ToJson)
